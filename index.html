@@ -10,13 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0b0a09; --stone:#2b241d; --line:#4a3d2f;
+  --bg:#0b0a09; --line:#4a3d2f;
   --amber:#e0a24a; --amber-2:#ffcf7a; --paper:#eadfc6; --ink:#1a140e;
   --teal:#6fc3ae; --red:#c4553a; --text:#e8dfcb; --mute:#8f8572;
   --serif:"Cormorant Garamond",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-}
-@media (prefers-color-scheme: light){
-  /* the game is always dark: a cell is dark by nature */
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -24,11 +21,11 @@ button,input{font:inherit}
 .hidden{display:none!important}
 
 /* ---------- Menu ---------- */
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:28px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:26px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));overflow:auto;
   background:radial-gradient(120% 80% at 20% 0%,#2a1f14 0%,var(--bg) 60%)}
 #menu h1{font-family:var(--serif);font-weight:500;font-size:clamp(56px,14vw,128px);line-height:.9;margin:0;letter-spacing:-.01em}
 #menu h1 span{display:block;color:var(--amber);font-style:italic;font-size:.42em;letter-spacing:0;margin-top:.25em}
-#menu p{margin:0;max-width:40ch;color:var(--mute);line-height:1.6;font-size:14px}
+#menu p{margin:0;max-width:44ch;color:var(--mute);line-height:1.6;font-size:14px}
 .menu-row{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px}
 .btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--text);padding:14px 18px;border-radius:2px;cursor:pointer;text-align:left;font-size:14px;letter-spacing:.02em;transition:border-color .2s,color .2s,background .2s}
 .btn:hover,.btn:focus-visible{border-color:var(--amber);color:var(--amber-2);outline:none}
@@ -39,21 +36,31 @@ button,input{font:inherit}
 #menuMsg{min-height:1.4em;color:var(--red);font-size:13px}
 #inviteBox{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--amber);padding:4px 0 4px 14px;max-width:360px}
 #inviteBox code{word-break:break-all;color:var(--amber-2);font-size:13px}
+.lbl{font-size:12px;color:var(--mute)}
+#avPick{display:flex;gap:10px;flex-wrap:wrap}
+#avPick button{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:50%;background:#1b1712;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s}
+#avPick button[aria-pressed="true"]{border-color:var(--amber);transform:scale(1.08)}
+#avPick canvas{width:100%;height:100%;display:block}
 
 /* ---------- Game ---------- */
 #game{position:fixed;inset:0}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:12px;color:var(--mute)}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:12px;color:var(--mute);gap:12px}
 #hud b{color:var(--text);font-weight:500}
+#hud .r{text-align:right}
+#soundBtn{pointer-events:auto;background:rgba(11,10,9,.6);border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:2px;cursor:pointer;font-size:12px;margin-bottom:6px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
 .dot.on{background:var(--teal)}
-#prompt{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);font-family:var(--serif);font-size:20px;color:var(--amber-2);text-shadow:0 1px 10px #000;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+#portraits{position:absolute;left:12px;bottom:max(150px,calc(150px + env(safe-area-inset-bottom)));display:flex;gap:10px;pointer-events:none}
+.pt{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.pt canvas{width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:#1b1712}
+.pt.talk canvas{border-color:var(--amber)}
+#prompt{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);font-family:var(--serif);font-size:20px;color:var(--amber-2);text-shadow:0 1px 10px #000;white-space:nowrap;pointer-events:none}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:min(460px,88vw);text-align:center;font-family:var(--serif);font-size:clamp(20px,3.2vw,28px);line-height:1.3;color:var(--paper);text-shadow:0 2px 16px #000;opacity:0;transition:opacity .5s;pointer-events:none}
 #toast.show{opacity:1}
 
 #chat{position:absolute;left:0;right:0;bottom:0;padding:0 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none}
 #chatLog{max-height:88px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--paper);gap:2px;text-shadow:0 1px 4px #000}
-#chatLog div{opacity:.92}
 #chatLog i{font-style:normal;color:var(--teal)}
 #chatForm{display:flex;gap:8px;pointer-events:auto}
 #chatForm input{flex:1;background:rgba(11,10,9,.72);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:2px;font-size:14px;outline:none;min-width:0}
@@ -69,7 +76,7 @@ button,input{font:inherit}
 
 /* ---------- Modal ---------- */
 #modal{position:fixed;inset:0;background:rgba(5,4,3,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10;backdrop-filter:blur(2px)}
-#modal .sheet{background:var(--paper);color:var(--ink);width:min(420px,100%);padding:26px 24px 22px;border-radius:3px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .25s ease-out}
+#modal .sheet{background:var(--paper);color:var(--ink);width:min(440px,100%);max-height:90vh;overflow:auto;padding:26px 24px 22px;border-radius:3px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .25s ease-out}
 @keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 #modal h2{font-family:var(--serif);font-weight:700;font-size:26px;margin:0 0 10px}
 #modal p{font-family:var(--serif);font-size:19px;line-height:1.45;margin:0 0 18px}
@@ -80,23 +87,35 @@ button,input{font:inherit}
 .keys button{padding:14px 0;background:transparent;border:1px solid var(--ink);color:var(--ink);font-family:var(--mono);font-size:18px;cursor:pointer;border-radius:2px}
 .keys button:hover{background:var(--ink);color:var(--paper)}
 .keys .zero{grid-column:2}
-.screen{font-family:var(--mono);font-size:30px;letter-spacing:.5em;text-align:center;padding:12px 0;background:#1c1812;color:var(--amber-2);border-radius:2px;margin-bottom:6px}
+.screen{font-family:var(--mono);font-size:28px;letter-spacing:.4em;text-align:center;padding:12px 0;background:#1c1812;color:var(--amber-2);border-radius:2px;margin-bottom:6px;min-height:58px}
 .screen.shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-.levers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 6px}
-.levers button{padding:18px 6px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-family:var(--mono);color:var(--ink);border-radius:2px;display:flex;flex-direction:column;gap:6px;align-items:center}
-.levers button:hover{background:var(--ink);color:var(--paper)}
-.levers .arrow{font-size:28px;line-height:1}
-.levers small{font-size:11px;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 6px}
+.grid button{padding:10px 4px;border:1px solid var(--ink);background:transparent;cursor:pointer;color:var(--ink);border-radius:2px;display:flex;flex-direction:column;gap:6px;align-items:center;font-family:var(--mono);font-size:12px}
+.grid button:hover{background:var(--ink);color:var(--paper)}
+.grid svg{width:44px;height:44px}
+.grid .on{background:var(--ink);color:var(--paper)}
+.prog{display:flex;gap:6px;margin:8px 0 12px}
+.prog span{width:12px;height:12px;border-radius:50%;border:1px solid var(--ink)}
+.prog span.f{background:var(--ink)}
 .ok{color:#2f6b3a;font-weight:500}
+
+/* ---------- Transition ---------- */
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px}
+#fade.on{opacity:1;pointer-events:auto}
+#fade .t{font-family:var(--serif);font-size:clamp(26px,6vw,50px);color:var(--paper);opacity:0;transition:opacity .8s}
+#fade .s{font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.14em;opacity:0;transition:opacity .8s}
+#fade.show .t,#fade.show .s{opacity:1}
 </style>
 </head>
 <body>
 
 <section id="menu">
-  <h1>Cellule<br>9<span>une évasion à deux</span></h1>
-  <p>Vous êtes enfermés chacun dans une moitié de la pièce. Ce que vous voyez n'est pas la même chose. Trouvez les chiffres, déchiffrez les leviers et sortez ensemble.</p>
+  <h1>Cellule<br>9<span>dix pièces, deux personnes</span></h1>
+  <p>Vous êtes enfermés dans la même cellule, mais vous ne voyez pas les mêmes indices. Dix pièces, dix verrous. Parlez-vous, ou restez enfermés.</p>
   <div class="menu-row" id="startRow">
+    <div class="lbl">Votre avatar</div>
+    <div id="avPick" role="group" aria-label="Avatar"></div>
     <button class="btn primary" id="createBtn">Créer une salle</button>
     <input class="field" id="codeIn" maxlength="5" placeholder="Code de la salle" autocomplete="off" spellcheck="false" aria-label="Code de la salle">
     <button class="btn" id="joinBtn">Rejoindre avec le code</button>
@@ -105,7 +124,7 @@ button,input{font:inherit}
     <span>Envoyez ce lien à votre partenaire :</span>
     <code id="inviteLink"></code>
     <button class="btn" id="copyBtn">Copier le lien</button>
-    <span style="color:var(--mute);font-size:12px">En attente de votre partenaire…</span>
+    <span class="lbl">En attente de votre partenaire…</span>
   </div>
   <div id="menuMsg" role="status"></div>
 </section>
@@ -113,8 +132,12 @@ button,input{font:inherit}
 <section id="game" class="hidden">
   <canvas id="view" aria-label="Vue première personne de la pièce"></canvas>
   <div id="hud">
-    <div><b>Cellule 9</b><br><span id="timer">00:00</span></div>
-    <div style="text-align:right"><span id="partnerDot" class="dot"></span><span id="partnerTxt">en attente</span><br><span style="font-size:11px">salle <b id="roomTxt">-----</b></span></div>
+    <div><b id="lvlTxt">Niveau 1</b><br><span id="roomName">Cellule</span> &nbsp; <span id="timer">00:00</span></div>
+    <div class="r"><button id="soundBtn" aria-pressed="false">Son : activé</button><br><span id="partnerDot" class="dot"></span><span id="partnerTxt">en attente</span><br><span>salle <b id="roomTxt">-----</b></span></div>
+  </div>
+  <div id="portraits">
+    <div class="pt" id="ptMe"><canvas id="pMe" width="128" height="128"></canvas><span>vous</span></div>
+    <div class="pt" id="ptPa"><canvas id="pPa" width="128" height="128"></canvas><span>partenaire</span></div>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="prompt" class="hidden"></div>
@@ -133,54 +156,331 @@ button,input{font:inherit}
 </section>
 
 <div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="fade" aria-hidden="true"><div class="t" id="fadeT"></div><div class="s" id="fadeS"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (() => {
 "use strict";
 
-/* ================= Plan de la pièce =================
-   # mur   . sol   D porte verrouillée
-   x →  colonne, y ↓ ligne                                     */
-const MAP = [
-  "###########",
-  "#.........#",
-  "#.........#",
-  "#.........#",
-  "#.........#",
-  "#.........#",
-  "#.........#",
-  "#.........#",
-  "#####D#####"
-];
-const DOOR = { x: 5, y: 8 };
-const START = { x: 5.5, y: 2.5, a: Math.PI / 2 };
-
-/* Objets : chaque joueur n'a pas les mêmes indices */
-const OBJS = [
-  { id: "carnet", x: 2.4, y: 6.4, kind: "text", scale: 0.45, title: "Carnet du gardien",
-    body: "« Le verrou de la porte est à quatre chiffres. Les deux premiers sont 4 et 7. Les deux derniers ne sont pas écrits ici. »",
-    sprite: "note" },
-  { id: "tableau", x: 5, y: 1.1, kind: "text", scale: 0.9, title: "Le tableau",
-    body: "Au dos du cadre, à la craie : « 2 puis 9. » Sur le panneau des leviers, quelqu'un a griffonné : « haut, bas, haut ».",
-    sprite: "painting" },
-  { id: "clavier", x: 1.4, y: 4.4, kind: "keypad", scale: 0.6, title: "Verrou", sprite: "keypad" },
-  { id: "leviers", x: 8.6, y: 1.5, kind: "levers", scale: 0.7, title: "Panneau", sprite: "levers" }
-];
-
-const SOLUTION_CODE = "4729";
-const SOLUTION_LEVERS = [1, 0, 1]; // 1 = haut, 0 = bas
-
-/* ================= État ================= */
 const $ = (s) => document.querySelector(s);
-const cv = $("#view"), cx = cv.getContext("2d");
-const P = { ...START };
-const other = { x: 0, y: 0, a: 0, seen: false, t: 0 };
-let S = { code: "", keyOk: false, levers: [0, 0, 0], leverOk: false, open: false, wrong: 0 };
-let isHost = false, peer = null, conns = [], link = null, roomCode = "";
-let started = 0, won = false, modalKind = null, lastFrame = performance.now();
+const cv = $("#view");
+const TOTAL = 10;
+
+/* ================= Thèmes des dix pièces ================= */
+const THEMES = [
+  { name: "La cellule",         pat: "stone", wall: [78, 64, 50],  floor: [42, 33, 25], light: [255, 176, 90],  dark: 0.00 },
+  { name: "La bibliothèque",    pat: "wood",  wall: [96, 60, 36],  floor: [58, 38, 24], light: [255, 190, 120], dark: 0.05 },
+  { name: "Le laboratoire",     pat: "metal", wall: [70, 92, 96],  floor: [40, 50, 52], light: [170, 230, 255], dark: 0.05 },
+  { name: "La cave à vin",      pat: "brick", wall: [84, 36, 36],  floor: [50, 30, 26], light: [255, 150, 110], dark: 0.10 },
+  { name: "La salle des machines", pat: "metal", wall: [72, 72, 66], floor: [38, 38, 34], light: [255, 200, 120], dark: 0.12 },
+  { name: "La chapelle",        pat: "stone", wall: [100, 94, 84], floor: [60, 56, 50], light: [255, 220, 170], dark: 0.10 },
+  { name: "La serre",           pat: "brick", wall: [60, 96, 70],  floor: [38, 52, 40], light: [200, 255, 190], dark: 0.10 },
+  { name: "L'atelier",          pat: "wood",  wall: [110, 84, 48], floor: [66, 46, 28], light: [255, 200, 140], dark: 0.14 },
+  { name: "Les archives",       pat: "plaster", wall: [88, 84, 72], floor: [50, 46, 40], light: [255, 215, 160], dark: 0.16 },
+  { name: "La salle de contrôle", pat: "metal", wall: [52, 80, 100], floor: [30, 40, 50], light: [140, 210, 255], dark: 0.20 }
+];
+
+/* ================= Avatars ================= */
+const AVATARS = [
+  { skin: "#e9b991", hair: "#2a1c12", style: "short", eye: "#4a6b3a", acc: "#c4553a" },
+  { skin: "#c98e62", hair: "#120c09", style: "long",  eye: "#5a3b1e", acc: "#e0a24a" },
+  { skin: "#f2cfae", hair: "#c9873a", style: "bun",   eye: "#3b6f8c", acc: "#6fc3ae" },
+  { skin: "#8d5a3b", hair: "#1a1a1a", style: "curly", eye: "#2d2d2d", acc: "#8a6fc3" },
+  { skin: "#e0b08a", hair: "#6b3a22", style: "long",  eye: "#2f5d4a", acc: "#c4553a" },
+  { skin: "#f0c9a6", hair: "#e8e0cf", style: "curly", eye: "#6b8fa3", acc: "#e0a24a" }
+];
+let myAvIdx = 0;
+try { const v = parseInt(localStorage.getItem("c9av"), 10); if (v >= 0 && v < AVATARS.length) myAvIdx = v; } catch (e) {}
+const myAv = () => AVATARS[myAvIdx];
+
+/* Animation d'un visage : clignement, regard, respiration, parole */
+function newAnim() { return { t: Math.random() * 10, bt: 0, nb: 1 + Math.random() * 2, lx: 0, ly: 0, tx: 0, ty: 0, nl: 0.5, talk: 0 }; }
+function tickAnim(a, dt) {
+  a.t += dt;
+  if (a.t > a.nb) { a.bt = 0.16; a.nb = a.t + 2 + Math.random() * 3; }
+  if (a.bt > 0) a.bt -= dt;
+  if (a.t > a.nl) { a.tx = (Math.random() - 0.5) * 1.6; a.ty = (Math.random() - 0.5) * 0.8; a.nl = a.t + 1.5 + Math.random() * 2.5; }
+  a.lx += (a.tx - a.lx) * Math.min(1, dt * 4);
+  a.ly += (a.ty - a.ly) * Math.min(1, dt * 4);
+  if (a.talk > 0) a.talk -= dt;
+}
+function drawFace(c, av, s, a, mood) {
+  const r = s * 0.3;
+  const blink = a.bt > 0 ? Math.sin((a.bt / 0.16) * Math.PI) : 0;
+  const open = 1 - blink;
+  const talking = a.talk > 0 ? 1 : 0;
+  c.save();
+  c.clearRect(0, 0, s, s);
+  c.fillStyle = "#1b1712"; c.beginPath(); c.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2); c.clip();
+  c.translate(s / 2, s / 2 + Math.sin(a.t * 1.7) * s * 0.008);
+  c.rotate(Math.sin(a.t * 0.6) * 0.035);
+  const br = 1 + Math.sin(a.t * 2) * 0.012; c.scale(br, br);
+  // cou et écharpe
+  c.fillStyle = av.skin; c.fillRect(-r * 0.28, r * 0.6, r * 0.56, r * 0.6);
+  c.fillStyle = av.acc; c.fillRect(-r * 0.7, r * 0.82, r * 1.4, r * 0.24);
+  // cheveux arrière
+  c.fillStyle = av.hair;
+  if (av.style === "long") { c.beginPath(); c.ellipse(0, r * 0.5, r * 1.02, r * 1.35, 0, 0, Math.PI * 2); c.fill(); }
+  if (av.style === "bun") { c.beginPath(); c.arc(0, -r * 1.12, r * 0.4, 0, Math.PI * 2); c.fill(); }
+  if (av.style === "curly") { for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; c.beginPath(); c.arc(Math.cos(an) * r * 0.95, Math.sin(an) * r * 0.75 - r * 0.2, r * 0.34, 0, Math.PI * 2); c.fill(); } }
+  // visage
+  c.fillStyle = av.skin; c.beginPath(); c.ellipse(0, 0, r * 0.88, r, 0, 0, Math.PI * 2); c.fill();
+  // joues
+  c.fillStyle = "rgba(224,96,74,.25)";
+  c.beginPath(); c.arc(-r * 0.5, r * 0.22, r * 0.16, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(r * 0.5, r * 0.22, r * 0.16, 0, Math.PI * 2); c.fill();
+  // cheveux dessus
+  c.fillStyle = av.hair;
+  c.beginPath(); c.ellipse(0, -r * 0.18, r * 0.96, r * 0.82, 0, Math.PI, Math.PI * 2); c.fill();
+  c.fillRect(-r * 0.96, -r * 0.2, r * 0.22, r * 0.5);
+  c.fillRect(r * 0.74, -r * 0.2, r * 0.22, r * 0.5);
+  // yeux
+  const ex = r * 0.38, ey = -r * 0.02;
+  for (const side of [-1, 1]) {
+    const x = side * ex;
+    c.fillStyle = "#f4efe2";
+    c.beginPath(); c.ellipse(x, ey, r * 0.17, Math.max(0.6, r * 0.13 * open), 0, 0, Math.PI * 2); c.fill();
+    if (open > 0.2) {
+      c.fillStyle = av.eye;
+      c.beginPath(); c.arc(x + a.lx * r * 0.06, ey + a.ly * r * 0.05, r * 0.09, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#0d0a08";
+      c.beginPath(); c.arc(x + a.lx * r * 0.06, ey + a.ly * r * 0.05, r * 0.045, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // sourcils
+  c.strokeStyle = av.hair; c.lineWidth = Math.max(1.5, r * 0.07); c.lineCap = "round";
+  const brow = mood === "alert" ? -0.07 : 0;
+  c.beginPath(); c.moveTo(-ex - r * 0.18, -r * 0.24 + brow * r); c.lineTo(-ex + r * 0.16, -r * 0.27 + brow * r); c.stroke();
+  c.beginPath(); c.moveTo(ex - r * 0.16, -r * 0.27 + brow * r); c.lineTo(ex + r * 0.18, -r * 0.24 + brow * r); c.stroke();
+  // bouche
+  c.strokeStyle = "#6a2f22"; c.fillStyle = "#6a2f22";
+  if (talking) {
+    const o = r * 0.11 * (0.5 + 0.5 * Math.sin(a.t * 22));
+    c.beginPath(); c.ellipse(0, r * 0.44, r * 0.18, Math.max(0.8, o), 0, 0, Math.PI * 2); c.fill();
+  } else {
+    c.beginPath(); c.moveTo(-r * 0.2, r * 0.42); c.quadraticCurveTo(0, r * 0.54, r * 0.2, r * 0.42); c.lineWidth = Math.max(1.5, r * 0.06); c.stroke();
+  }
+  c.restore();
+}
+
+/* Silhouette 3D de l'avatar du partenaire */
+function drawPartnerBody(x, groundY, s, av, walk) {
+  const sw = Math.sin(walk) * s * 0.07;
+  const legH = s * 0.8;
+  c_fill(av.hair === "#e8e0cf" ? "#2d2a26" : "#23201c");
+  cx.fillRect(x - s * 0.13 + sw, groundY - legH, s * 0.11, legH);
+  cx.fillRect(x + s * 0.02 - sw, groundY - legH, s * 0.11, legH);
+  c_fill(av.acc);
+  cx.beginPath(); cx.roundRect ? cx.roundRect(x - s * 0.2, groundY - legH - s * 0.85, s * 0.4, s * 0.88, s * 0.08) : cx.rect(x - s * 0.2, groundY - legH - s * 0.85, s * 0.4, s * 0.88);
+  cx.fill();
+  const hr = s * 0.17, hy = groundY - legH - s * 0.85 - hr * 0.7;
+  c_fill(av.skin); cx.beginPath(); cx.arc(x, hy, hr, 0, Math.PI * 2); cx.fill();
+  c_fill(av.hair); cx.beginPath(); cx.arc(x, hy - hr * 0.2, hr * 1.02, Math.PI, Math.PI * 2); cx.fill();
+  if (av.style === "long") { c_fill(av.hair); cx.fillRect(x - hr, hy, hr * 2, hr * 1.3); }
+  c_fill("#0d0a08"); cx.beginPath(); cx.arc(x - hr * 0.38, hy + hr * 0.05, hr * 0.12, 0, Math.PI * 2); cx.arc(x + hr * 0.38, hy + hr * 0.05, hr * 0.12, 0, Math.PI * 2); cx.fill();
+}
+let cx = null; // défini plus bas
+function c_fill(c) { cx.fillStyle = c; }
+
+/* ================= Puzzles : formes et couleurs ================= */
+const SHAPES = [
+  { name: "triangle rouge",  col: "#c4553a", svg: '<polygon points="20,5 36,34 4,34" fill="{c}"/>' },
+  { name: "cercle bleu",     col: "#3b7fc4", svg: '<circle cx="20" cy="20" r="14" fill="{c}"/>' },
+  { name: "carré vert",      col: "#4aa35a", svg: '<rect x="7" y="7" width="26" height="26" fill="{c}"/>' },
+  { name: "losange jaune",   col: "#e0b84a", svg: '<polygon points="20,3 37,20 20,37 3,20" fill="{c}"/>' },
+  { name: "étoile violette", col: "#8a5fc4", svg: '<polygon points="20,3 24,15 37,15 26,23 30,36 20,28 10,36 14,23 3,15 16,15" fill="{c}"/>' },
+  { name: "croix blanche",   col: "#e8e0cf", svg: '<polygon points="15,4 25,4 25,15 36,15 36,25 25,25 25,36 15,36 15,25 4,25 4,15 15,15" fill="{c}"/>' }
+];
+const shapeSVG = (i) => `<svg viewBox="0 0 40 40" aria-hidden="true">${SHAPES[i].svg.replace("{c}", SHAPES[i].col)}</svg>`;
+
+/* ================= Génération déterministe (les deux joueurs obtiennent la même pièce) ================= */
+let SEED = 1;
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function hashStr(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+const FLAVOR = [
+  "Quelques livres sans titre, poussiéreux.",
+  "Une odeur de cire et de vieux papier.",
+  "Une montre arrêtée à 3 h 17.",
+  "Un gant de cuir, seul sur la table.",
+  "Une tasse froide, pleine à ras bord.",
+  "Des griffures profondes dans le bois.",
+  "Un calendrier dont les jours sont barrés jusqu'à hier.",
+  "Des outils rangés par taille, sauf un."
+];
+const DECOR = {
+  table:   { w: 0.95, h: 0.7,  col: [120, 84, 52] },
+  shelf:   { w: 1.0,  h: 1.8,  col: [96, 62, 38] },
+  bed:     { w: 1.0,  h: 0.5,  col: [110, 90, 80] },
+  crate:   { w: 0.6,  h: 0.55, col: [140, 100, 60] },
+  chair:   { w: 0.5,  h: 0.85, col: [100, 70, 46] },
+  plant:   { w: 0.5,  h: 1.1,  col: [70, 110, 60] },
+  lamp:    { w: 0.22, h: 2.0,  col: [60, 50, 40] },
+  barrel:  { w: 0.55, h: 0.95, col: [120, 78, 40] },
+  cabinet: { w: 0.85, h: 1.5,  col: [86, 80, 70] }
+};
+
+function genLevel(lvl) {
+  const R = rng((SEED ^ Math.imul(lvl + 1, 2654435761)) >>> 0);
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const th = THEMES[lvl];
+  const w = lvl < 3 ? 9 : lvl < 7 ? 11 : 13;
+  const h = w === 9 ? 9 : pick([9, 11]);
+  const map = [];
+  for (let y = 0; y < h; y++) {
+    const row = [];
+    for (let x = 0; x < w; x++) {
+      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+      const pil = x % 2 === 1 && y % 2 === 1 && x >= 3 && x <= w - 4 && y >= 3 && y <= h - 4;
+      row.push(edge || pil ? "#" : ".");
+    }
+    map.push(row);
+  }
+  // porte sur le mur sud ou nord
+  const south = R() < 0.6;
+  const door = { x: 2 + Math.floor(R() * (w - 4)), y: south ? h - 1 : 0 };
+  map[door.y][door.x] = "D";
+  const start = south ? { x: Math.floor(w / 2) + 0.5, y: 2.5 } : { x: Math.floor(w / 2) + 0.5, y: h - 2.5 };
+
+  // cases le long des murs (libres)
+  const ring = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const onRing = x === 1 || x === w - 2 || y === 1 || y === h - 2;
+    const corner = (x === 1 || x === w - 2) && (y === 1 || y === h - 2);
+    const nearDoor = Math.abs(x - door.x) <= 1 && (Math.abs(y - door.y) <= 1 || Math.abs(y - (south ? h - 2 : 1)) <= 0);
+    const nearStart = Math.abs(x - start.x) < 1.5 && Math.abs(y - start.y) < 1.5;
+    if (onRing && !corner && !nearDoor && !nearStart) ring.push({ x, y });
+  }
+  for (let i = ring.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ring[i], ring[j]] = [ring[j], ring[i]]; }
+  const take = () => ring.pop();
+  const objs = [];
+  const blocked = new Set();
+  const put = (o, cell) => { o.x = cell.x + 0.5; o.y = cell.y + 0.5; objs.push(o); blocked.add(cell.y * w + cell.x); return o; };
+
+  // puzzles
+  const codeLen = 3 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0);
+  const code = Array.from({ length: codeLen }, () => Math.floor(R() * 10));
+  const half = Math.ceil(codeLen / 2);
+  const symCount = 3 + Math.floor(lvl / 3);
+  const seq = Array.from({ length: symCount }, () => Math.floor(R() * SHAPES.length));
+  const swN = 3 + (lvl >= 4 ? 1 : 0) + (lvl >= 7 ? 1 : 0);
+  const swTarget = Array.from({ length: swN }, () => (R() < 0.5 ? 1 : 0));
+  let swStart;
+  do { swStart = swTarget.map(() => (R() < 0.5 ? 1 : 0)); } while (swStart.every((v, i) => v === swTarget[i]));
+  const symRole = R() < 0.5 ? "A" : "B";
+  const swRole = symRole === "A" ? "B" : "A";
+
+  const nameIdx = (i) => SHAPES[i].name;
+  put({ kind: "keypad", pid: "c", len: codeLen, code: code.join(""), sprite: "keypad" }, take());
+  put({ kind: "clue", pid: "c", role: "A", text: `Le verrou a ${codeLen} chiffres. Les ${half} premiers sont : ${code.slice(0, half).join(" ")}.`, sprite: "paper" }, take());
+  put({ kind: "clue", pid: "c", role: "B", text: `Les derniers chiffres du verrou sont : ${code.slice(half).join(" ")}. Lisez-les de gauche à droite pour compléter le code.`, sprite: "paper" }, take());
+  put({ kind: "sym", pid: "s", seq, sprite: "sym" }, take());
+  put({ kind: "clue", pid: "s", role: symRole, text: `Sur le panneau aux symboles, appuyez dans cet ordre : ${seq.map(nameIdx).join(", ")}.`, sprite: "paper" }, take());
+  put({ kind: "sw", pid: "w", n: swN, target: swTarget, sprite: "sw" }, take());
+  put({ kind: "clue", pid: "w", role: swRole, text: `Le panneau à lampes doit ressembler à ceci : ${swTarget.map((v, i) => `lampe ${i + 1} ${v ? "allumée" : "éteinte"}`).join(", ")}.`, sprite: "paper" }, take());
+
+  // décor
+  const lampCount = 1 + (lvl >= 5 ? 1 : 0);
+  const lamps = [];
+  for (let i = 0; i < lampCount; i++) { const c = take(); const o = put({ kind: "decor", type: "lamp", sprite: "lamp" }, c); lamps.push(o); }
+  const decorTypes = ["table", "shelf", "bed", "crate", "chair", "plant", "barrel", "cabinet"];
+  const dCount = 4 + Math.floor(lvl / 3);
+  for (let i = 0; i < dCount; i++) {
+    const c = take(); if (!c) break;
+    const type = pick(decorTypes);
+    put({ kind: "decor", type, flavor: R() < 0.4 ? pick(FLAVOR) : null, sprite: type }, c);
+  }
+
+  // éclairage et zone sombre
+  return {
+    idx: lvl, name: th.name, pat: th.pat, wall: th.wall, floor: th.floor, light: th.light, dark: th.dark,
+    w, h, map, door, start, objs, lamps, blocked,
+    init: { c: { v: "", ok: false, wrong: 0 }, s: { prog: 0, ok: false, wrong: 0 }, w: { on: swStart, ok: false } }
+  };
+}
+
+/* ================= État partagé (l'hôte fait foi) ================= */
+const freshState = (lvl) => {
+  const L = genLevel(lvl);
+  return { lvl, open: false, done: false, p: JSON.parse(JSON.stringify(L.init)) };
+};
+let S = { lvl: 0, open: false, done: false, p: null };
+let L = null, curLvl = -1, busy = false;
+let isHost = false, peer = null, conns = [], link = "", roomCode = "";
+let started = 0, modalKind = null, lastFrame = performance.now();
+const P = { x: 0, y: 0, a: Math.PI / 2, walk: 0, moved: 0 };
+const other = { x: 0, y: 0, a: 0, seen: false, t: 0, walk: 0, av: AVATARS[0], lvl: -1, lastX: 0, lastY: 0 };
 const keys = {};
-let W = 0, H = 0, flick = 0;
+let W = 0, H = 0, flick = 1;
+const me = { anim: newAnim() }, pa = { anim: newAnim() };
+let lastStep = 0, exitSent = 0;
+
+const role = () => (isHost ? "A" : "B");
+
+/* ================= Son (synthèse, rien à télécharger) ================= */
+let AC = null, master = null, NB = null, muted = false, dripTimer = null, droneOsc = null;
+try { muted = localStorage.getItem("c9mute") === "1"; } catch (e) {}
+function ensureAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(AC.destination);
+    const len = AC.sampleRate * 2, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    NB = b;
+    startAmbient();
+  } catch (e) { AC = null; }
+}
+function startAmbient() {
+  const src = AC.createBufferSource(); src.buffer = NB; src.loop = true;
+  const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 260;
+  const g = AC.createGain(); g.gain.value = 0.22;
+  src.connect(lp).connect(g).connect(master); src.start();
+  droneOsc = AC.createOscillator(); droneOsc.type = "sine"; droneOsc.frequency.value = 44;
+  const dg = AC.createGain(); dg.gain.value = 0.06;
+  const lfo = AC.createOscillator(); lfo.frequency.value = 0.09;
+  const lg = AC.createGain(); lg.gain.value = 0.03; lfo.connect(lg).connect(dg.gain);
+  droneOsc.connect(dg).connect(master); droneOsc.start(); lfo.start();
+  dripTimer = setInterval(() => { if (!muted && Math.random() < 0.8) tone(900 + Math.random() * 700, "sine", 0.25, 0.07, 480); }, 2600);
+}
+function tone(f, type, dur, vol, to) {
+  if (!AC || muted) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, ftype, f, to, q) {
+  if (!AC || muted) return;
+  const t = AC.currentTime, s = AC.createBufferSource(); s.buffer = NB;
+  const fl = AC.createBiquadFilter(); fl.type = ftype; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur);
+  fl.Q.value = q || 1;
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl).connect(g).connect(master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+function sfx(name) {
+  if (!AC || muted) return;
+  switch (name) {
+    case "click": tone(1400, "square", 0.03, 0.05); break;
+    case "step": noise(0.12, 0.12, "lowpass", 420); break;
+    case "lever": noise(0.25, 0.45, "lowpass", 320); tone(95, "sine", 0.3, 0.5, 40); break;
+    case "lock": noise(0.3, 0.5, "bandpass", 1800, 600, 4); tone(120, "sine", 0.35, 0.5, 50); break;
+    case "sym": tone(660, "triangle", 0.2, 0.15); break;
+    case "wrong": tone(180, "sawtooth", 0.3, 0.12, 120); break;
+    case "door": noise(1.6, 0.5, "bandpass", 200, 900, 0.8); break;
+    case "win": [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, "triangle", 0.7, 0.2), i * 130)); break;
+    case "trans": noise(1.0, 0.4, "lowpass", 200, 1200, 0.5); break;
+  }
+}
+function setMute(v) {
+  muted = v;
+  try { localStorage.setItem("c9mute", v ? "1" : "0"); } catch (e) {}
+  if (master) master.gain.value = v ? 0 : 0.7;
+  $("#soundBtn").textContent = v ? "Son : coupé" : "Son : activé";
+  $("#soundBtn").setAttribute("aria-pressed", String(v));
+}
 
 /* ================= Utilitaires ================= */
 function setToast(text, ms = 3600) {
@@ -190,52 +490,69 @@ function setToast(text, ms = 3600) {
   setToast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
 function cellAt(x, y) {
-  const cx_ = Math.floor(x), cy = Math.floor(y);
-  if (cy < 0 || cy >= MAP.length || cx_ < 0 || cx_ >= MAP[0].length) return "#";
-  const c = MAP[cy][cx_];
+  const ix = Math.floor(x), iy = Math.floor(y);
+  if (!L || iy < 0 || iy >= L.h || ix < 0 || ix >= L.w) return "#";
+  const c = L.map[iy][ix];
   if (c === "D") return S.open ? "." : "D";
   return c;
 }
-const passable = (x, y) => cellAt(x, y) === ".";
+function passable(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  return cellAt(x, y) === "." && !L.blocked.has(iy * L.w + ix);
+}
 function send(msg) { conns.forEach((c) => { if (c.open) c.send(msg); }); }
 function randomCode() {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
   let s = ""; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)];
   return s;
 }
+function fmtTime(ms) { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 
-/* ================= Logique partagée (l'hôte fait foi) ================= */
+/* ================= Règles (appliquées par l'hôte) ================= */
 function apply(kind, val) {
+  const p = S.p;
   if (kind === "digit") {
-    if (S.keyOk) return;
-    if (S.code.length < 4) S.code += String(val);
-    if (S.code.length === 4) {
-      if (S.code === SOLUTION_CODE) {
-        S.keyOk = true;
-        setToast("Le verrou cède dans un déclic.");
-      } else {
-        S.wrong = Date.now();
-        S.code = "";
-      }
+    if (p.c.ok) return;
+    const L0 = genLevel(S.lvl);
+    const len = L0.objs.find((o) => o.pid === "c" && o.kind === "keypad").len;
+    if (p.c.v.length < len) p.c.v += String(val);
+    if (p.c.v.length === len) {
+      if (p.c.v === L0.objs.find((o) => o.pid === "c" && o.kind === "keypad").code) { p.c.ok = true; sfx("lock"); }
+      else { p.c.wrong = Date.now(); p.c.v = ""; sfx("wrong"); }
     }
-  } else if (kind === "clear") {
-    if (!S.keyOk) S.code = "";
-  } else if (kind === "lever") {
-    if (S.leverOk) return;
+  } else if (kind === "clearcode") {
+    if (!p.c.ok) p.c.v = "";
+  } else if (kind === "sym") {
+    if (p.s.ok) return;
+    const seq = genLevel(S.lvl).objs.find((o) => o.pid === "s" && o.kind === "sym").seq;
+    if (Number(val) === seq[p.s.prog]) {
+      p.s.prog++; sfx("sym");
+      if (p.s.prog === seq.length) { p.s.ok = true; sfx("lock"); }
+    } else { p.s.prog = 0; p.s.wrong = Date.now(); sfx("wrong"); }
+  } else if (kind === "sw") {
+    if (p.w.ok) return;
     const i = Number(val);
-    S.levers[i] ^= 1;
-    S.leverOk = SOLUTION_LEVERS.every((v, j) => S.levers[j] === v);
-    if (S.leverOk) setToast("Les leviers s'enclenchent les uns après les autres.");
+    p.w.on[i] ^= 1;
+    const target = genLevel(S.lvl).objs.find((o) => o.pid === "w" && o.kind === "sw").target;
+    p.w.ok = target.every((v, j) => p.w.on[j] === v);
+    sfx("lever");
+  } else if (kind === "exit") {
+    if (!S.open) return;
+    if (S.lvl + 1 >= TOTAL) { S = { ...freshState(TOTAL - 1), done: true }; }
+    else { S = freshState(S.lvl + 1); }
+    sfx("door");
+    return;
   }
-  if (S.keyOk && S.leverOk && !S.open) {
-    S.open = true;
-    setToast("Quelque part, la porte s'ouvre. La sortie est au sud.", 5000);
+  if (!S.done && p.c.ok && p.s.ok && p.w.ok && !S.open) {
+    S.open = true; sfx("win");
+    setToast("Quelque part, la porte s'ouvre. Rejoignez-la.", 4200);
   }
 }
-function broadcastState() { send({ t: "state", s: S }); refreshModal(); }
+function broadcastState() { send({ t: "state", s: S }); refreshModal(); syncLevel(); }
 function act(kind, val) {
   if (isHost) { apply(kind, val); broadcastState(); }
   else send({ t: "act", kind, val });
+  if (modalKind) refreshModal();
 }
 
 /* ================= Réseau ================= */
@@ -243,21 +560,25 @@ function wire(conn) {
   conns.push(conn);
   conn.on("open", () => {
     setPartner(true);
-    if (isHost) { conn.send({ t: "state", s: S }); conn.send({ t: "hello" }); }
-    else conn.send({ t: "hello" });
+    conn.send({ t: "hello", av: myAvIdx, role: role() });
+    if (isHost) conn.send({ t: "state", s: S });
     startGame();
   });
   conn.on("data", onData);
-  conn.on("close", () => { conns = conns.filter((c) => c !== conn); setPartner(false); });
+  conn.on("close", () => { conns = conns.filter((c) => c !== conn); setPartner(false); setToast("Votre partenaire s'est déconnecté.", 4000); });
   conn.on("error", () => setPartner(false));
 }
 function onData(m) {
   switch (m.t) {
-    case "pos": other.x = m.x; other.y = m.y; other.a = m.a; other.seen = true; other.t = performance.now(); break;
-    case "state": S = m.s; if (!isHost) { refreshModal(); if (S.open && !won) setToast("La porte est ouverte. Rejoignez le sud.", 3000); } break;
+    case "hello": other.av = AVATARS[m.av] || AVATARS[0]; setPartner(true); break;
+    case "pos": other.x = m.x; other.y = m.y; other.a = m.a; other.seen = true; other.t = performance.now(); other.lvl = m.lvl; break;
+    case "state":
+      S = m.s;
+      refreshModal(); syncLevel();
+      if (S.open && !busy) setToast("La porte est ouverte. Rejoignez-la.", 3000);
+      break;
     case "act": if (isHost) { apply(m.kind, m.val); broadcastState(); } break;
-    case "chat": addChat(m.text, false); break;
-    case "hello": setPartner(true); break;
+    case "chat": addChat(m.text, false); pa.anim.talk = 1.6; break;
   }
 }
 function setPartner(on) {
@@ -267,13 +588,14 @@ function setPartner(on) {
 function hostRoom() {
   roomCode = randomCode();
   isHost = true;
+  SEED = hashStr(roomCode);
+  S = freshState(0);
   peer = new Peer("c9-" + roomCode);
   peer.on("open", () => {
     link = location.href.split("?")[0].split("#")[0] + "?salle=" + roomCode;
     $("#inviteLink").textContent = link;
     $("#inviteBox").classList.remove("hidden");
     $("#startRow").classList.add("hidden");
-    $("#roomTxt").textContent = roomCode;
   });
   peer.on("connection", (c) => { if (conns.length === 0) wire(c); else c.close(); });
   peer.on("error", (e) => {
@@ -284,20 +606,18 @@ function hostRoom() {
 function joinRoom(code) {
   code = code.trim().toLowerCase();
   if (code.length < 3) return showMenuError("Saisissez le code de la salle.");
-  roomCode = code;
-  isHost = false;
-  $("#roomTxt").textContent = code.toUpperCase();
+  roomCode = code; isHost = false; SEED = hashStr(code);
   peer = new Peer();
   peer.on("open", () => {
     const c = peer.connect("c9-" + code, { reliable: true });
     wire(c);
-    setTimeout(() => { if (!conns.some((x) => x.open)) showMenuError("Salle introuvable. Vérifiez le code."); }, 6000);
+    setTimeout(() => { if (!conns.some((x) => x.open)) showMenuError("Salle introuvable. Vérifiez le code."); }, 7000);
   });
   peer.on("error", (e) => showMenuError(e.type === "peer-unavailable" ? "Salle introuvable. Vérifiez le code." : "Connexion impossible (" + e.type + ")."));
 }
 function showMenuError(t) { $("#menuMsg").textContent = t; }
 
-/* ================= Écrans ================= */
+/* ================= Écrans, niveaux, transitions ================= */
 function startGame() {
   if (started) return;
   started = performance.now();
@@ -305,8 +625,7 @@ function startGame() {
   $("#game").classList.remove("hidden");
   $("#roomTxt").textContent = roomCode.toUpperCase();
   resize();
-  if (isHost) setTimeout(() => setToast("Vous êtes dans la cellule. Votre partenaire voit ce que vous ne voyez pas."), 300);
-  else setTimeout(() => setToast("Vous êtes arrivé. Dites à votre partenaire ce que vous voyez."), 300);
+  setTimeout(() => syncLevel(), 50);
 }
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -314,113 +633,173 @@ function resize() {
   cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener("resize", () => { if (started) resize(); });
+function syncLevel() {
+  if (!started || !S.p) return;
+  if (S.done) { if (!busy) showEnd(); return; }
+  if (busy) return;
+  if (S.lvl !== curLvl) transitionTo(S.lvl);
+}
+function transitionTo(lvl) {
+  busy = true;
+  closeModal();
+  sfx("trans");
+  const f = $("#fade");
+  f.classList.add("on");
+  setTimeout(() => {
+    loadLevel(lvl);
+    curLvl = lvl;
+    $("#fadeT").textContent = `${lvl + 1}. ${L.name}`;
+    $("#fadeS").textContent = lvl === 0 ? "Vous êtes enfermés. Regardez autour de vous." : "Une nouvelle pièce. La précédente est derrière vous.";
+    f.classList.add("show");
+    setTimeout(() => { f.classList.remove("on", "show"); busy = false; syncLevel(); }, 2200);
+  }, 700);
+}
+function loadLevel(lvl) {
+  L = genLevel(lvl);
+  P.x = L.start.x; P.y = L.start.y; P.a = L.start.y < L.h / 2 ? Math.PI / 2 : -Math.PI / 2;
+  $("#lvlTxt").textContent = `Niveau ${lvl + 1} / ${TOTAL}`;
+  $("#roomName").textContent = L.name;
+  if (AC && droneOsc) droneOsc.frequency.setTargetAtTime(38 + lvl * 2, AC.currentTime, 0.5);
+}
+function showEnd() {
+  if (modalKind === "end") return;
+  const total = fmtTime(performance.now() - started);
+  modalKind = "end";
+  $("#sheet").innerHTML = `<h2>Vous êtes sortis.</h2><p>Les dix pièces de la cellule sont derrière vous. Temps total : <b>${total}</b>.</p>
+    <button class="close" id="cl">Retour au menu</button>`;
+  $("#modal").classList.remove("hidden");
+  sfx("win");
+  $("#cl").onclick = () => { location.href = location.href.split("?")[0]; };
+}
+function tickTimer() {
+  if (!started || S.done) return;
+  $("#timer").textContent = fmtTime(performance.now() - started);
+}
 
 /* ================= Entrées ================= */
-const KEYMAP = {
-  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
-  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right"
-};
+const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 window.addEventListener("keydown", (e) => {
   if (!started) return;
   if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+  ensureAudio();
   const k = KEYMAP[e.code];
   if (k) { keys[k] = true; e.preventDefault(); }
   if (e.code === "KeyE" || e.code === "Space") { e.preventDefault(); interact(); }
   if (e.code === "Escape") closeModal();
-  if (modalKind === "keypad" && /^Digit\d$/.test(e.code)) act("digit", e.code.slice(5));
+  if (e.code === "KeyM") setMute(!muted);
+  if (modalKind === "keypad" && /^(Digit|Numpad)\d$/.test(e.code)) act("digit", e.code.slice(-1));
 });
 window.addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
-
 document.querySelectorAll("#pad button").forEach((b) => {
   const k = b.dataset.k;
-  const down = (e) => { e.preventDefault(); if (k === "act") interact(); else keys[k] = true; };
+  const down = (e) => { e.preventDefault(); ensureAudio(); if (k === "act") interact(); else keys[k] = true; };
   const up = () => { if (k !== "act") keys[k] = false; };
-  b.addEventListener("pointerdown", down);
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointerleave", up);
-  b.addEventListener("pointercancel", up);
+  b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up);
+  b.addEventListener("pointerleave", up); b.addEventListener("pointercancel", up);
 });
-
-// Glisser à la souris (ou au doigt) pour tourner
 let drag = null;
-cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, moved: 0 }; });
+cv.addEventListener("pointerdown", (e) => { ensureAudio(); drag = { x: e.clientX, moved: 0 }; });
 cv.addEventListener("pointermove", (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx);
   P.a += dx * 0.006;
 });
-cv.addEventListener("pointerup", (e) => {
-  if (drag && drag.moved < 6) interact();
-  drag = null;
-});
+cv.addEventListener("pointerup", () => { if (drag && drag.moved < 6) interact(); drag = null; });
+$("#soundBtn").onclick = () => { ensureAudio(); setMute(!muted); };
 
 /* ================= Interaction ================= */
 function target() {
-  let best = null, bestD = 1.7;
+  if (!L) return null;
+  let best = null, bestD = 1.6;
   const dx = Math.cos(P.a), dy = Math.sin(P.a);
-  for (const o of OBJS) {
+  for (const o of L.objs) {
+    if (o.kind === "decor" && !o.flavor) continue;
     const ox = o.x - P.x, oy = o.y - P.y;
     const d = Math.hypot(ox, oy);
     if (d > bestD) continue;
-    const facing = (ox * dx + oy * dy) / (d || 1);
-    if (facing < 0.35) continue;
+    if ((ox * dx + oy * dy) / (d || 1) < 0.35) continue;
     best = o; bestD = d;
   }
   return best;
 }
 function interact() {
-  if (won) return;
+  if (busy || S.done) return;
   if (modalKind) return closeModal();
   const o = target();
   if (o) return openObj(o);
-  // la porte
-  const dx = Math.cos(P.a), dy = Math.sin(P.a);
-  const px = P.x + dx * 1.2, py = P.y + dy * 1.2;
-  if (cellAt(px, py) === "D") {
-    setToast(S.open ? "La porte est ouverte. Passez." : "Une porte verrouillée. Elle attend un code et des leviers.", 3000);
+  const fx = P.x + Math.cos(P.a) * 1.1, fy = P.y + Math.sin(P.a) * 1.1;
+  if (cellAt(fx, fy) === "D") {
+    if (S.open) act("exit");
+    else setToast("Une porte verrouillée. Elle attend les trois verrous de cette pièce.", 3200);
   }
 }
 function openObj(o) {
-  if (o.kind === "text") return openModal("text", `<h2>${o.title}</h2><p>${o.body}</p><button class="close" id="cl">Fermer</button>`);
-  if (o.kind === "keypad") return openModal("keypad", keypadHTML());
-  if (o.kind === "levers") return openModal("levers", leversHTML());
+  if (o.kind === "decor") { sfx("click"); return setToast(o.flavor, 3000); }
+  if (o.kind === "clue") {
+    if (o.role !== role()) return setToast("Les caractères sont effacés de votre côté. Demandez à votre partenaire de lire ce papier.", 4200);
+    sfx("click");
+    return openModal("text", `<h2>Un papier</h2><p>${escapeHTML(o.text)}</p><button class="close" id="cl">Fermer</button>`);
+  }
+  if (o.kind === "keypad") { sfx("click"); return openModal("keypad", keypadHTML()); }
+  if (o.kind === "sym") { sfx("click"); return openModal("sym", symHTML()); }
+  if (o.kind === "sw") { sfx("click"); return openModal("sw", swHTML()); }
 }
 function openModal(kind, html) {
   modalKind = kind;
   $("#sheet").innerHTML = html;
   $("#modal").classList.remove("hidden");
-  const c = $("#cl"); if (c) c.onclick = closeModal;
   bindModal();
 }
-function closeModal() { modalKind = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
+function closeModal() {
+  if (modalKind === "end") return;
+  modalKind = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = "";
+}
 function refreshModal() {
   if (modalKind === "keypad") { $("#sheet").innerHTML = keypadHTML(); bindModal(); }
-  if (modalKind === "levers") { $("#sheet").innerHTML = leversHTML(); bindModal(); }
+  else if (modalKind === "sym") { $("#sheet").innerHTML = symHTML(); bindModal(); }
+  else if (modalKind === "sw") { $("#sheet").innerHTML = swHTML(); bindModal(); }
 }
 function keypadHTML() {
-  const shown = (S.code + "····").slice(0, 4).split("").join(" ");
-  const shake = Date.now() - S.wrong < 500 ? " shake" : "";
-  const done = S.keyOk ? `<p class="ok">Le verrou est ouvert.</p>` : "";
-  const keysHTML = [1,2,3,4,5,6,7,8,9].map((n) => `<button data-d="${n}">${n}</button>`).join("");
-  return `<h2>Verrou à quatre chiffres</h2>
+  const cfg = L.objs.find((o) => o.pid === "c" && o.kind === "keypad");
+  const v = S.p.c.v;
+  const shown = (v + "·".repeat(cfg.len)).slice(0, cfg.len).split("").join(" ");
+  const shake = S.p.c.wrong && Date.now() - S.p.c.wrong < 500 ? " shake" : "";
+  const keysHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-d="${n}">${n}</button>`).join("");
+  return `<h2>Verrou à ${cfg.len} chiffres</h2>
     <p class="sub">Ce que vous tapez apparaît aussi chez votre partenaire.</p>
-    <div class="screen${shake}" aria-live="polite">${S.keyOk ? "OUVERT" : shown}</div>
-    <div class="keys">${keysHTML}<button data-c="1" aria-label="Effacer">⌫</button><button class="zero" data-d="0">0</button></div>
-    ${done}<button class="close" id="cl">Fermer</button>`;
+    <div class="screen${shake}" aria-live="polite">${S.p.c.ok ? "OUVERT" : shown}</div>
+    <div class="keys">${keysHTML}<button data-x="1" aria-label="Effacer">⌫</button><button class="zero" data-d="0">0</button></div>
+    ${S.p.c.ok ? `<p class="ok">Le verrou est ouvert.</p>` : ""}<button class="close" id="cl">Fermer</button>`;
 }
-function leversHTML() {
-  const lab = (i) => `<button data-l="${i}" aria-label="Levier ${i + 1}">
-      <span>Levier ${i + 1}</span><span class="arrow">${S.levers[i] ? "↑" : "↓"}</span><small>${S.levers[i] ? "haut" : "bas"}</small></button>`;
-  const status = S.leverOk ? `<p class="ok">Les trois leviers sont enclenchés.</p>` : `<p class="sub">Le panneau est en attente de la bonne combinaison.</p>`;
-  return `<h2>Panneau des leviers</h2>${status}<div class="levers">${lab(0)}${lab(1)}${lab(2)}</div><button class="close" id="cl">Fermer</button>`;
+function symHTML() {
+  const cfg = L.objs.find((o) => o.pid === "s" && o.kind === "sym");
+  const dots = cfg.seq.map((_, i) => `<span class="${i < S.p.s.prog ? "f" : ""}"></span>`).join("");
+  const shake = S.p.s.wrong && Date.now() - S.p.s.wrong < 500 ? " shake" : "";
+  const btns = SHAPES.map((_, i) => `<button data-s="${i}" aria-label="${SHAPES[i].name}">${shapeSVG(i)}</button>`).join("");
+  return `<h2>Panneau aux symboles</h2>
+    <p class="sub">Appuyez dans le bon ordre. Une erreur remet le panneau à zéro.</p>
+    <div class="prog${shake}">${dots}</div>
+    <div class="grid">${btns}</div>
+    ${S.p.s.ok ? `<p class="ok">Le panneau s'éclaire entièrement.</p>` : ""}<button class="close" id="cl">Fermer</button>`;
+}
+function swHTML() {
+  const cfg = L.objs.find((o) => o.pid === "w" && o.kind === "sw");
+  const btns = S.p.w.on.map((v, i) => `<button data-w="${i}" class="${v ? "on" : ""}" aria-label="Lampe ${i + 1}">
+      <span>Lampe ${i + 1}</span><span style="font-size:20px">${v ? "●" : "○"}</span><span>${v ? "allumée" : "éteinte"}</span></button>`).join("");
+  return `<h2>Panneau à lampes</h2>
+    <p class="sub">Basculez chaque lampe. Le panneau ne répond qu'à une seule combinaison.</p>
+    <div class="grid" style="grid-template-columns:repeat(${cfg.n > 4 ? 3 : cfg.n},1fr)">${btns}</div>
+    ${S.p.w.ok ? `<p class="ok">Toutes les lampes sont dans le bon état.</p>` : ""}<button class="close" id="cl">Fermer</button>`;
 }
 function bindModal() {
-  $("#sheet").querySelectorAll("[data-d]").forEach((b) => b.onclick = () => act("digit", b.dataset.d));
-  $("#sheet").querySelectorAll("[data-c]").forEach((b) => b.onclick = () => act("clear"));
-  $("#sheet").querySelectorAll("[data-l]").forEach((b) => b.onclick = () => act("lever", b.dataset.l));
+  const root = $("#sheet");
+  root.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { sfx("click"); act("digit", b.dataset.d); });
+  root.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => { sfx("click"); act("clearcode"); });
+  root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => act("sym", b.dataset.s));
+  root.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => act("sw", b.dataset.w));
   const c = $("#cl"); if (c) c.onclick = closeModal;
 }
+function escapeHTML(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 /* ================= Chat ================= */
 function addChat(text, mine) {
@@ -432,7 +811,6 @@ function addChat(text, mine) {
   setTimeout(() => { d.style.transition = "opacity 1.2s"; d.style.opacity = "0"; }, 9000);
   setTimeout(() => d.remove(), 10500);
 }
-function escapeHTML(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 $("#chatForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("#chatIn").value.trim();
@@ -440,51 +818,90 @@ $("#chatForm").addEventListener("submit", (e) => {
   $("#chatIn").value = "";
   send({ t: "chat", text: v });
   addChat(v, true);
+  me.anim.talk = 1.6;
 });
 
 /* ================= Boucle principale ================= */
 const MOVE = 2.1, TURN = 2.2;
 function update(dt) {
-  if (won || modalKind) return;
+  if (!L || busy || modalKind) return;
   let mv = 0, tn = 0;
   if (keys.up) mv += 1; if (keys.down) mv -= 1;
   if (keys.left) tn -= 1; if (keys.right) tn += 1;
   P.a += tn * TURN * dt;
   const dx = Math.cos(P.a) * mv * MOVE * dt, dy = Math.sin(P.a) * mv * MOVE * dt;
+  const ox = P.x, oy = P.y;
   const nx = P.x + dx, ny = P.y + dy;
-  if (passable(nx + Math.sign(dx) * 0.2, P.y)) P.x = nx;
-  if (passable(P.x, ny + Math.sign(dy) * 0.2)) P.y = ny;
+  if (passable(nx + Math.sign(dx) * 0.2, P.y) && passable(nx + Math.sign(dx) * 0.2, P.y + 0.2) && passable(nx + Math.sign(dx) * 0.2, P.y - 0.2)) P.x = nx;
+  if (passable(P.x, ny + Math.sign(dy) * 0.2) && passable(P.x + 0.2, ny + Math.sign(dy) * 0.2) && passable(P.x - 0.2, ny + Math.sign(dy) * 0.2)) P.y = ny;
+  const moved = Math.hypot(P.x - ox, P.y - oy);
+  P.moved += moved;
+  P.walk += moved * 8;
+  if (moved > 0.001 && performance.now() - lastStep > 380) { lastStep = performance.now(); sfx("step"); }
 
-  if (S.open && P.x >= DOOR.x && P.x < DOOR.x + 1 && P.y >= DOOR.y) {
-    won = true; showEnd();
+  if (S.open && !busy && Math.floor(P.x) === L.door.x && Math.floor(P.y) === L.door.y && performance.now() - exitSent > 1500) {
+    exitSent = performance.now();
+    if (isHost) { apply("exit"); broadcastState(); } else send({ t: "act", kind: "exit" });
   }
+
   const near = target();
   const pr = $("#prompt");
-  if (near && !modalKind) { pr.textContent = "[E] " + promptFor(near); pr.classList.remove("hidden"); }
-  else if (!near && cellAt(P.x + Math.cos(P.a) * 1.2, P.y + Math.sin(P.a) * 1.2) === "D" && !modalKind) { pr.textContent = S.open ? "[E] Passer" : "[E] Examiner la porte"; pr.classList.remove("hidden"); }
+  let text = "";
+  if (near) text = "[E] " + promptFor(near);
+  else if (cellAt(P.x + Math.cos(P.a) * 1.1, P.y + Math.sin(P.a) * 1.1) === "D") text = S.open ? "[E] Franchir la porte" : "";
+  if (text && !modalKind) { pr.textContent = text; pr.classList.remove("hidden"); }
   else pr.classList.add("hidden");
 }
 function promptFor(o) {
-  return o.kind === "text" ? "Lire : " + o.title.toLowerCase() : o.kind === "keypad" ? "Utiliser le verrou" : "Toucher le panneau";
+  if (o.kind === "decor") return "Examiner";
+  if (o.kind === "clue") return "Lire le papier";
+  if (o.kind === "keypad") return "Utiliser le verrou";
+  if (o.kind === "sym") return "Toucher le panneau";
+  return "Actionner le panneau";
 }
 
+/* ================= Rendu ================= */
+const COL = 2;
+function rgb(c, f) { return `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`; }
+function wallPattern(kind, x, top, lineH, frac, shadeF) {
+  if (kind === "brick") {
+    cx.fillStyle = `rgba(0,0,0,${0.32 * shadeF})`;
+    for (let k = 1; k < 6; k++) cx.fillRect(x, top + lineH * (k / 6), COL + 0.5, 1.5);
+    if (Math.floor(frac * 4) % 2 === 0 && frac % 0.25 < 0.04) cx.fillRect(x, top, COL + 0.5, lineH);
+  } else if (kind === "stone") {
+    cx.fillStyle = `rgba(0,0,0,${0.28 * shadeF})`;
+    for (let k = 1; k < 4; k++) cx.fillRect(x, top + lineH * (k / 4), COL + 0.5, 2);
+    if (frac < 0.03 || (frac > 0.5 && frac < 0.53)) cx.fillRect(x, top, COL + 0.5, lineH);
+  } else if (kind === "wood") {
+    const seam = (frac * 7) % 1;
+    if (seam < 0.08) { cx.fillStyle = `rgba(0,0,0,${0.4 * shadeF})`; cx.fillRect(x, top, COL + 0.5, lineH); }
+  } else if (kind === "metal") {
+    cx.fillStyle = `rgba(0,0,0,${0.3 * shadeF})`;
+    for (let k = 1; k < 3; k++) cx.fillRect(x, top + lineH * (k / 3), COL + 0.5, 1.5);
+    if (frac < 0.02 || frac > 0.98) { cx.fillStyle = `rgba(255,255,255,${0.08 * shadeF})`; cx.fillRect(x, top, COL + 0.5, lineH); }
+  } else if (kind === "plaster") {
+    const n = Math.sin(frac * 91.3 + x * 0.07) * 0.5 + 0.5;
+    if (n > 0.93) { cx.fillStyle = `rgba(0,0,0,${0.18 * shadeF})`; cx.fillRect(x, top + lineH * 0.3, COL + 0.5, lineH * 0.2); }
+  }
+}
 function render() {
-  if (!W) return;
+  if (!W || !L || !S.p) return;
   const H2 = H / 2;
-  flick = 0.93 + 0.07 * Math.sin(performance.now() / 120) * Math.sin(performance.now() / 53);
-  // plafond et sol
+  const t = performance.now() / 1000;
+  flick = 0.93 + 0.07 * Math.sin(t * 9.1) * Math.sin(t * 3.7);
+  const dk = 1 - L.dark;
   const g = cx.createLinearGradient(0, 0, 0, H2);
-  g.addColorStop(0, "#0a0807"); g.addColorStop(1, "#1d1710");
+  g.addColorStop(0, rgb(L.wall, 0.12 * dk)); g.addColorStop(1, rgb(L.wall, 0.3 * dk));
   cx.fillStyle = g; cx.fillRect(0, 0, W, H2);
   const f = cx.createLinearGradient(0, H2, 0, H);
-  f.addColorStop(0, "#2a2019"); f.addColorStop(1, "#0d0a08");
+  f.addColorStop(0, rgb(L.floor, 0.85 * dk)); f.addColorStop(1, rgb(L.floor, 0.2 * dk));
   cx.fillStyle = f; cx.fillRect(0, H2, W, H2);
 
   const fov = Math.PI / 2.5, plane = Math.tan(fov / 2);
   const dX = Math.cos(P.a), dY = Math.sin(P.a);
   const pX = -dY * plane, pY = dX * plane;
-  const COL = 2;
-  const zbuf = new Float32Array(Math.ceil(W / COL) + 1);
+  const zbuf = new Float32Array(Math.ceil(W / COL) + 2);
+  const lamps = L.lamps.map((o) => ({ x: o.x, y: o.y }));
 
   for (let x = 0, i = 0; x < W; x += COL, i++) {
     const camX = (2 * x) / W - 1;
@@ -509,123 +926,157 @@ function render() {
     const wallX = side === 0 ? P.y + perp * rdY : P.x + perp * rdX;
     const frac = wallX - Math.floor(wallX);
     const hx = P.x + perp * rdX, hy = P.y + perp * rdY;
-    const L = Math.max(0, 1 - Math.hypot(hx - 5.5, hy - 4.2) / 6.5) * flick;
-    const shade = Math.max(0.08, 1 - perp * 0.14) * (side ? 0.72 : 1);
-    let r, gg, b;
+    let Lg = 0;
+    for (const l of lamps) Lg = Math.max(Lg, 1 - Math.hypot(hx - l.x, hy - l.y) / 6.5);
+    Lg = Math.max(0.05, Lg) * flick * dk + 0.04;
+    const shade = Math.max(0.1, 1 - perp * 0.12) * (side ? 0.72 : 1);
+    let base;
     if (hit === "D") {
       const bar = Math.floor(frac * 9) % 2 ? 0.7 : 1;
-      r = (70 + 150 * L) * shade * bar; gg = (38 + 80 * L) * shade * bar; b = (30 + 40 * L) * shade * bar;
-    } else {
-      const course = Math.floor(frac * 5) % 2 ? 1 : 0.86;
-      const row = Math.floor((hy + hx) * 3) % 2 ? 1 : 0.94;
-      r = (44 + 190 * L) * shade * course * row;
-      gg = (36 + 128 * L) * shade * course * row;
-      b = (30 + 58 * L) * shade * course * row;
+      cx.fillStyle = rgb([120, 60, 40], shade * bar * (0.4 + Lg * 1.4));
+      cx.fillRect(x, top, COL + 0.5, lineH);
+      cx.fillStyle = `rgba(0,0,0,${0.35 * (1 - bar)})`;
+      cx.fillRect(x, top, COL + 0.5, lineH);
+      continue;
     }
-    cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
+    base = [L.wall[0] * (0.45 + Lg * 0.9 * L.light[0] / 255), L.wall[1] * (0.45 + Lg * 0.9 * L.light[1] / 255), L.wall[2] * (0.45 + Lg * 0.9 * L.light[2] / 255)];
+    cx.fillStyle = rgb(base, shade);
     cx.fillRect(x, top, COL + 0.5, lineH);
+    wallPattern(L.pat, x, top, lineH, frac, shade);
   }
 
-  // sprites : objets puis partenaire
-  const sprites = OBJS.map((o) => ({ o, sx: o.x, sy: o.y }));
-  const list = [];
-  for (const s of sprites) list.push({ kind: "obj", o: s.o, sx: s.sx, sy: s.sy });
-  if (other.seen && performance.now() - other.t < 4000) list.push({ kind: "player", sx: other.x, sy: other.y });
+  // objets et personnages, du plus loin au plus proche
   const invDet = 1 / (pX * dY - dX * pY);
+  const list = [];
+  for (const o of L.objs) {
+    if (o.kind === "decor" && o.type === "lamp") { list.push({ kind: "lamp", o }); continue; }
+    list.push({ kind: "obj", o });
+  }
+  if (other.seen && performance.now() - other.t < 4000 && other.lvl === curLvl) list.push({ kind: "player", sx: other.x, sy: other.y });
   for (const s of list) {
-    const rx = s.sx - P.x, ry = s.sy - P.y;
+    const sx = s.kind === "player" ? s.sx : s.o.x;
+    const sy = s.kind === "player" ? s.sy : s.o.y;
+    const rx = sx - P.x, ry = sy - P.y;
     const tX = invDet * (dY * rx - dX * ry);
     const tY = invDet * (-pY * rx + pX * ry);
-    if (tY < 0.25) continue;
-    const scrX = (W / 2) * (1 + tX / tY);
-    const col = Math.min(zbuf.length - 1, Math.max(0, Math.floor(scrX / COL)));
-    if (zbuf[col] && tY > zbuf[col]) continue;
-    const h = Math.min(H * 1.6, H / tY);
-    if (s.kind === "obj") drawObj(s.o, scrX, H2, h, tY);
-    else drawPlayer(scrX, H2, h);
+    s.tY = tY; s.tX = tX;
+    if (tY < 0.25) { s.skip = true; continue; }
+    s.scrX = (W / 2) * (1 + tX / tY);
+  }
+  list.sort((a, b) => (b.tY || 0) - (a.tY || 0));
+  for (const s of list) {
+    if (s.skip) continue;
+    const col = Math.min(zbuf.length - 1, Math.max(0, Math.floor(s.scrX / COL)));
+    if (zbuf[col] && s.tY > zbuf[col] + 0.05) continue;
+    const sc = H / s.tY;
+    const ground = H2 + sc * 0.5;
+    if (s.kind === "player") drawPartner(s.scrX, ground, sc);
+    else if (s.kind === "lamp") drawDecor("lamp", s.scrX, ground, sc, s.o, t);
+    else if (s.o.kind === "decor") drawDecor(s.o.type, s.scrX, ground, sc, s.o, t);
+    else drawPanel(s.o, s.scrX, ground, sc, t);
   }
 
-  // vignette et lumière chaude
+  // lumière et vignette
   const v = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
-  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.78)");
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.8)");
   cx.fillStyle = v; cx.fillRect(0, 0, W, H);
-  // cadre de visée discret
   cx.strokeStyle = "rgba(233,223,203,.35)";
   cx.beginPath(); cx.moveTo(W / 2 - 5, H / 2); cx.lineTo(W / 2 + 5, H / 2); cx.moveTo(W / 2, H / 2 - 5); cx.lineTo(W / 2, H / 2 + 5); cx.stroke();
 }
 
-function drawObj(o, x, horizon, h, depth) {
-  const k = o.scale;
-  const w = h * k;
-  const shadeA = Math.max(0.25, 1 - depth * 0.12);
+function box(x, gy, wpx, hpx, col, top = true) {
+  const hw = wpx / 2, y = gy - hpx;
+  cx.fillStyle = rgb(col, 0.7); cx.fillRect(x - hw, y, wpx, hpx);
+  cx.fillStyle = rgb(col, 0.45); cx.fillRect(x + hw - wpx * 0.08, y, wpx * 0.08, hpx);
+  if (top) {
+    cx.fillStyle = rgb(col, 1.05);
+    cx.beginPath(); cx.moveTo(x - hw, y); cx.lineTo(x - hw + wpx * 0.18, y - hpx * 0.14); cx.lineTo(x + hw + wpx * 0.18, y - hpx * 0.14); cx.lineTo(x + hw, y); cx.closePath(); cx.fill();
+  }
+}
+function drawDecor(type, x, gy, sc, o, t) {
+  const d = DECOR[type];
+  const wpx = d.w * sc, hpx = d.h * sc;
+  const col = d.col.map((c, i) => c * (0.8 + (L.light[i] / 255) * 0.25));
   cx.save();
-  cx.globalAlpha = shadeA;
-  if (o.sprite === "keypad") {
-    const top = horizon - h * 0.05, bottom = top + h * 0.34;
-    const left = x - w * 0.5, rw = w;
-    cx.fillStyle = "#1d1b17"; cx.fillRect(left, top, rw, bottom - top);
-    cx.strokeStyle = "#8a6a34"; cx.lineWidth = Math.max(1, h * 0.012); cx.strokeRect(left, top, rw, bottom - top);
-    const sw = rw * 0.6, sh = (bottom - top) * 0.16;
-    cx.fillStyle = S.keyOk ? "#7cc28a" : (S.code ? "#e0a24a" : "#2c3a2b");
-    cx.fillRect(x - sw / 2, top + (bottom - top) * 0.1, sw, sh);
-    cx.fillStyle = "#3a352c";
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-      cx.fillRect(left + rw * (0.2 + c * 0.25), top + (bottom - top) * (0.35 + r * 0.14), rw * 0.15, (bottom - top) * 0.1);
-    }
-  } else if (o.sprite === "levers") {
-    const top = horizon - h * 0.45, bottom = horizon + h * 0.05;
-    const left = x - w * 0.5;
-    cx.fillStyle = "#211d17"; cx.fillRect(left, top, w, bottom - top);
-    cx.strokeStyle = "#8a6a34"; cx.lineWidth = Math.max(1, h * 0.012); cx.strokeRect(left, top, w, bottom - top);
-    for (let i = 0; i < 3; i++) {
-      const bx = left + w * (0.22 + i * 0.28);
-      const mid = (top + bottom) / 2;
-      const tip = S.levers[i] ? top + (bottom - top) * 0.15 : mid + (bottom - top) * 0.25;
-      cx.strokeStyle = "#c9b38a"; cx.lineWidth = Math.max(2, h * 0.03);
-      cx.beginPath(); cx.moveTo(bx, mid + (bottom - top) * 0.2); cx.lineTo(bx, tip); cx.stroke();
-      cx.fillStyle = "#e0a24a"; cx.beginPath(); cx.arc(bx, tip, Math.max(2, h * 0.03), 0, Math.PI * 2); cx.fill();
-    }
-  } else if (o.sprite === "note") {
-    const bottom = horizon + h * 0.5, hh = h * 0.12;
-    cx.fillStyle = "#e8dcc0"; cx.fillRect(x - w * 0.5, bottom - hh, w, hh);
-    cx.fillStyle = "#6e5a3a"; for (let i = 0; i < 3; i++) cx.fillRect(x - w * 0.35, bottom - hh + hh * (0.25 + i * 0.25), w * 0.7, Math.max(1, hh * 0.08));
-  } else if (o.sprite === "painting") {
-    const top = horizon - h * 0.3, bottom = horizon + h * 0.05;
-    const left = x - w * 0.5;
-    cx.fillStyle = "#c79a48"; cx.fillRect(left - h * 0.02, top - h * 0.02, w + h * 0.04, bottom - top + h * 0.04);
-    cx.fillStyle = "#1e2a32"; cx.fillRect(left, top, w, bottom - top);
-    cx.fillStyle = "#3d5a66"; cx.beginPath(); cx.arc(x, (top + bottom) / 2, Math.min(w, bottom - top) * 0.22, 0, Math.PI * 2); cx.fill();
+  if (type === "table") {
+    box(x, gy, wpx, hpx * 0.8, col);
+    cx.fillStyle = rgb(col, 0.6); cx.fillRect(x - wpx * 0.42, gy - hpx * 0.8, wpx * 0.06, hpx * 0.8); cx.fillRect(x + wpx * 0.36, gy - hpx * 0.8, wpx * 0.06, hpx * 0.8);
+    if (o.flavor) { cx.fillStyle = "#e8dcc0"; cx.fillRect(x - wpx * 0.2, gy - hpx * 0.88, wpx * 0.3, hpx * 0.08); }
+  } else if (type === "shelf" || type === "cabinet") {
+    box(x, gy, wpx, hpx, col);
+    cx.fillStyle = rgb(col, 0.5);
+    for (let k = 1; k < 4; k++) cx.fillRect(x - wpx * 0.46, gy - hpx * (k / 4), wpx * 0.92, Math.max(1, hpx * 0.02));
+    if (type === "shelf") { const books = ["#7a3a2a", "#2a4a6a", "#5a6a2a", "#6a4a7a", "#8a6a2a"]; for (let k = 0; k < 14; k++) { cx.fillStyle = books[k % books.length]; cx.fillRect(x - wpx * 0.44 + k * wpx * 0.063, gy - hpx * 0.23 - hpx * ((k % 3) * 0.25), wpx * 0.045, hpx * 0.2); } }
+  } else if (type === "bed") {
+    box(x, gy, wpx, hpx * 0.6, col);
+    cx.fillStyle = "#d8ccb4"; cx.fillRect(x - wpx * 0.44, gy - hpx * 0.8, wpx * 0.25, hpx * 0.25);
+    cx.fillStyle = rgb(col, 1.1); cx.fillRect(x - wpx * 0.45, gy - hpx * 0.6, wpx * 0.9, hpx * 0.08);
+  } else if (type === "crate") {
+    box(x, gy, wpx, hpx, col);
+    cx.strokeStyle = rgb(col, 0.4); cx.lineWidth = Math.max(1, sc * 0.01);
+    cx.beginPath(); cx.moveTo(x - wpx / 2, gy - hpx); cx.lineTo(x + wpx / 2, gy); cx.stroke();
+  } else if (type === "chair") {
+    box(x, gy, wpx * 0.9, hpx * 0.5, col);
+    cx.fillStyle = rgb(col, 0.7); cx.fillRect(x - wpx * 0.42, gy - hpx, wpx * 0.84, hpx * 0.5);
+    cx.fillRect(x - wpx * 0.4, gy - hpx * 0.5, wpx * 0.08, hpx * 0.5); cx.fillRect(x + wpx * 0.32, gy - hpx * 0.5, wpx * 0.08, hpx * 0.5);
+  } else if (type === "plant") {
+    cx.fillStyle = "#4a3426"; cx.fillRect(x - wpx * 0.2, gy - hpx * 0.3, wpx * 0.4, hpx * 0.3);
+    cx.fillStyle = rgb(col, 1.3);
+    for (let k = 0; k < 6; k++) { const an = -Math.PI / 2 + (k - 2.5) * 0.45; cx.beginPath(); cx.ellipse(x + Math.cos(an) * wpx * 0.35, gy - hpx * 0.45 + Math.sin(an) * hpx * 0.4, wpx * 0.2, hpx * 0.09, an, 0, Math.PI * 2); cx.fill(); }
+  } else if (type === "barrel") {
+    cx.fillStyle = rgb(col, 0.8); cx.beginPath(); cx.ellipse(x, gy - hpx * 0.5, wpx * 0.5, hpx * 0.5, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = rgb(col, 0.5); cx.fillRect(x - wpx * 0.5, gy - hpx * 0.72, wpx, Math.max(1, hpx * 0.03)); cx.fillRect(x - wpx * 0.5, gy - hpx * 0.28, wpx, Math.max(1, hpx * 0.03));
+  } else if (type === "lamp") {
+    cx.fillStyle = "#2a241e"; cx.fillRect(x - wpx * 0.25, gy - hpx, wpx * 0.5, hpx);
+    const gy2 = gy - hpx * 0.9;
+    const glow = cx.createRadialGradient(x, gy2, 2, x, gy2, sc * 2.4);
+    glow.addColorStop(0, `rgba(${L.light[0]},${L.light[1]},${L.light[2]},${0.55 * flick})`); glow.addColorStop(1, "rgba(0,0,0,0)");
+    cx.fillStyle = glow; cx.fillRect(x - sc * 2.4, gy2 - sc * 2.4, sc * 4.8, sc * 4.8);
+    cx.fillStyle = `rgb(${L.light[0]},${L.light[1]},${L.light[2]})`; cx.beginPath(); cx.arc(x, gy2, Math.max(2, sc * 0.09), 0, Math.PI * 2); cx.fill();
   }
   cx.restore();
 }
-
-function drawPlayer(x, horizon, h) {
-  const w = h * 0.34;
-  const top = horizon - h * 0.2, bottom = horizon + h * 0.5;
+function drawPanel(o, x, gy, sc, t) {
   cx.save();
-  cx.globalAlpha = 0.85;
-  cx.fillStyle = "#2b6d61";
-  cx.beginPath(); cx.ellipse(x, top + (bottom - top) * 0.18, w * 0.28, w * 0.3, 0, 0, Math.PI * 2); cx.fill();
-  cx.beginPath(); cx.moveTo(x - w * 0.5, bottom); cx.quadraticCurveTo(x - w * 0.5, top + (bottom - top) * 0.4, x, top + (bottom - top) * 0.38);
-  cx.quadraticCurveTo(x + w * 0.5, top + (bottom - top) * 0.4, x + w * 0.5, bottom); cx.closePath(); cx.fill();
+  if (o.kind === "keypad") {
+    const wpx = 0.42 * sc, hpx = 0.85 * sc, top = gy - hpx;
+    box(x, gy, wpx, hpx, [40, 38, 34]);
+    cx.fillStyle = S.p.c.ok ? "#7cc28a" : (S.p.c.v ? "#e0a24a" : "#2c3a2b");
+    cx.fillRect(x - wpx * 0.3, top + hpx * 0.1, wpx * 0.6, hpx * 0.12);
+    cx.fillStyle = "#4a4640";
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) cx.fillRect(x - wpx * 0.3 + c * wpx * 0.22, top + hpx * (0.3 + r * 0.14), wpx * 0.14, hpx * 0.09);
+  } else if (o.kind === "sym") {
+    const wpx = 0.6 * sc, hpx = 0.8 * sc, top = gy - hpx;
+    box(x, gy, wpx, hpx, [50, 44, 36]);
+    for (let k = 0; k < 6; k++) {
+      const cxp = x - wpx * 0.3 + (k % 3) * wpx * 0.3, cyp = top + hpx * (0.25 + Math.floor(k / 3) * 0.35);
+      cx.fillStyle = SHAPES[k].col; cx.globalAlpha = S.p.s.ok ? 1 : 0.7;
+      cx.beginPath(); cx.arc(cxp + wpx * 0.06, cyp + hpx * 0.06, wpx * 0.08, 0, Math.PI * 2); cx.fill();
+      cx.globalAlpha = 1;
+    }
+  } else if (o.kind === "sw") {
+    const wpx = 0.8 * sc, hpx = 0.6 * sc, top = gy - hpx;
+    box(x, gy, wpx, hpx, [44, 40, 34]);
+    for (let k = 0; k < o.n; k++) {
+      const lx = x - wpx * 0.36 + k * (wpx * 0.72 / Math.max(1, o.n - 1));
+      cx.fillStyle = S.p.w.on[k] ? "#ffcf7a" : "#2c2a26";
+      cx.beginPath(); cx.arc(lx, top + hpx * 0.45, Math.max(2, sc * 0.05), 0, Math.PI * 2); cx.fill();
+    }
+  } else if (o.kind === "clue") {
+    const wpx = 0.3 * sc, hpx = 0.32 * sc, top = gy - hpx * 1.2;
+    cx.fillStyle = "#e8dcc0"; cx.fillRect(x - wpx / 2, top, wpx, hpx);
+    cx.fillStyle = "#6e5a3a"; for (let k = 0; k < 3; k++) cx.fillRect(x - wpx * 0.35, top + hpx * (0.25 + k * 0.25), wpx * 0.7, Math.max(1, hpx * 0.06));
+  }
   cx.restore();
 }
-
-function showEnd() {
-  const t = $("#timer").textContent;
-  $("#sheet").innerHTML = `<h2>Vous êtes sortis.</h2><p>Cellule 9, déverrouillée en ${t}. Les deux moitiés de la pièce ont fini par se rejoindre.</p><button class="close" id="cl">Revenir à la pièce</button>`;
-  $("#modal").classList.remove("hidden");
-  modalKind = "end";
-  $("#cl").onclick = () => { P.y = 6; won = false; closeModal(); };
+function drawPartner(x, gy, sc) {
+  const av = other.av;
+  const s = sc * 1.25;
+  drawPartnerBody(x, gy, s, av, other.walk);
 }
 
-function tickTimer() {
-  if (!started || won) return;
-  const s = Math.floor((performance.now() - started) / 1000);
-  $("#timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-}
-
-let lastSend = 0;
+/* ================= Boucle ================= */
+let lastSend = 0, lastPortrait = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
@@ -633,31 +1084,75 @@ function loop(now) {
     update(dt);
     render();
     tickTimer();
-    if (conns.length && now - lastSend > 100) {
+    tickAnim(me.anim, dt); tickAnim(pa.anim, dt);
+    if (conns.length && now - lastSend > 80) {
       lastSend = now;
-      send({ t: "pos", x: P.x, y: P.y, a: P.a });
+      send({ t: "pos", x: P.x, y: P.y, a: P.a, lvl: curLvl });
     }
+    // dérive de la marche distante à partir des positions reçues
+    if (other.seen) {
+      const d = Math.hypot(other.x - other.lastX, other.y - other.lastY);
+      other.walk += d * 8; other.lastX = other.x; other.lastY = other.y;
+    }
+    drawPortraits(now);
+  } else {
+    drawPickers(dt);
   }
   requestAnimationFrame(loop);
 }
+function drawPortraits(now) {
+  const meC = $("#pMe").getContext("2d"), paC = $("#pPa").getContext("2d");
+  drawFace(meC, myAv(), 128, me.anim, P.walk > 0 && Math.sin(P.walk) > 0.5 ? "alert" : "");
+  drawFace(paC, other.av, 128, pa.anim, "");
+  $("#ptMe").classList.toggle("talk", me.anim.talk > 0);
+  $("#ptPa").classList.toggle("talk", pa.anim.talk > 0);
+}
+
+/* ================= Menu : choix d'avatar ================= */
+const pickers = [];
+function buildAvatarPicker() {
+  const host = $("#avPick");
+  host.innerHTML = "";
+  AVATARS.forEach((av, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", String(i === myAvIdx));
+    b.setAttribute("aria-label", "Avatar " + (i + 1));
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128; b.appendChild(c);
+    host.appendChild(b);
+    const anim = newAnim(); anim.t = i;
+    pickers.push({ ctx: c.getContext("2d"), av, anim });
+    b.onclick = () => {
+      myAvIdx = i;
+      try { localStorage.setItem("c9av", String(i)); } catch (e) {}
+      host.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", String(j === i)));
+    };
+  });
+}
+function drawPickers(dt) {
+  if ($("#menu").classList.contains("hidden")) return;
+  for (const p of pickers) { tickAnim(p.anim, dt); drawFace(p.ctx, p.av, 128, p.anim, ""); }
+}
 
 /* ================= Démarrage ================= */
-$("#createBtn").onclick = () => { showMenuError(""); hostRoom(); };
-$("#joinBtn").onclick = () => joinRoom($("#codeIn").value);
-$("#codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("#codeIn").value); });
+cx = $("#view").getContext("2d");
+$("#createBtn").onclick = () => { showMenuError(""); ensureAudio(); hostRoom(); };
+$("#joinBtn").onclick = () => { ensureAudio(); joinRoom($("#codeIn").value); };
+$("#codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { ensureAudio(); joinRoom($("#codeIn").value); } });
 $("#copyBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(link); $("#copyBtn").textContent = "Lien copié"; }
   catch (e) { $("#copyBtn").textContent = "Copie manuelle ci-dessus"; }
 };
+setMute(muted);
+buildAvatarPicker();
 
 const params = new URLSearchParams(location.search);
 if (params.get("salle")) {
   $("#codeIn").value = params.get("salle");
-  joinRoom(params.get("salle"));
   showMenuError("Connexion à la salle…");
+  joinRoom(params.get("salle"));
 }
-
 if (typeof Peer === "undefined") showMenuError("Connexion réseau indisponible. Rechargez la page.");
+window.addEventListener("resize", () => { if (started) resize(); });
 requestAnimationFrame(loop);
 })();
 </script>
