@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<title>Cellule 9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0a09; --stone:#2b241d; --line:#4a3d2f;
+  --amber:#e0a24a; --amber-2:#ffcf7a; --paper:#eadfc6; --ink:#1a140e;
+  --teal:#6fc3ae; --red:#c4553a; --text:#e8dfcb; --mute:#8f8572;
+  --serif:"Cormorant Garamond",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: light){
+  /* the game is always dark: a cell is dark by nature */
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+.hidden{display:none!important}
+
+/* ---------- Menu ---------- */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:28px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:radial-gradient(120% 80% at 20% 0%,#2a1f14 0%,var(--bg) 60%)}
+#menu h1{font-family:var(--serif);font-weight:500;font-size:clamp(56px,14vw,128px);line-height:.9;margin:0;letter-spacing:-.01em}
+#menu h1 span{display:block;color:var(--amber);font-style:italic;font-size:.42em;letter-spacing:0;margin-top:.25em}
+#menu p{margin:0;max-width:40ch;color:var(--mute);line-height:1.6;font-size:14px}
+.menu-row{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px}
+.btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--text);padding:14px 18px;border-radius:2px;cursor:pointer;text-align:left;font-size:14px;letter-spacing:.02em;transition:border-color .2s,color .2s,background .2s}
+.btn:hover,.btn:focus-visible{border-color:var(--amber);color:var(--amber-2);outline:none}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.btn.primary:hover,.btn.primary:focus-visible{background:var(--amber-2);color:var(--ink)}
+.field{appearance:none;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 2px;font-size:18px;letter-spacing:.2em;text-transform:uppercase;outline:none;width:100%}
+.field:focus{border-bottom-color:var(--amber)}
+#menuMsg{min-height:1.4em;color:var(--red);font-size:13px}
+#inviteBox{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--amber);padding:4px 0 4px 14px;max-width:360px}
+#inviteBox code{word-break:break-all;color:var(--amber-2);font-size:13px}
+
+/* ---------- Game ---------- */
+#game{position:fixed;inset:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:12px;color:var(--mute)}
+#hud b{color:var(--text);font-weight:500}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--teal)}
+#prompt{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);font-family:var(--serif);font-size:20px;color:var(--amber-2);text-shadow:0 1px 10px #000;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:min(460px,88vw);text-align:center;font-family:var(--serif);font-size:clamp(20px,3.2vw,28px);line-height:1.3;color:var(--paper);text-shadow:0 2px 16px #000;opacity:0;transition:opacity .5s;pointer-events:none}
+#toast.show{opacity:1}
+
+#chat{position:absolute;left:0;right:0;bottom:0;padding:0 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#chatLog{max-height:88px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--paper);gap:2px;text-shadow:0 1px 4px #000}
+#chatLog div{opacity:.92}
+#chatLog i{font-style:normal;color:var(--teal)}
+#chatForm{display:flex;gap:8px;pointer-events:auto}
+#chatForm input{flex:1;background:rgba(11,10,9,.72);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:2px;font-size:14px;outline:none;min-width:0}
+#chatForm input:focus{border-color:var(--amber)}
+#chatForm button{background:var(--amber);color:var(--ink);border:0;padding:0 16px;border-radius:2px;cursor:pointer;font-size:13px}
+
+#pad{position:absolute;right:12px;bottom:max(110px,calc(110px + env(safe-area-inset-bottom)));display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:6px;pointer-events:auto;user-select:none;-webkit-user-select:none}
+#pad button{background:rgba(11,10,9,.6);border:1px solid var(--line);color:var(--text);border-radius:50%;font-size:18px;touch-action:none}
+#pad button:active{border-color:var(--amber);color:var(--amber-2)}
+#pad .act{background:var(--amber);color:var(--ink);border-color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+#pad .gap{visibility:hidden}
+@media (hover:hover) and (pointer:fine){ #pad{display:none} }
+
+/* ---------- Modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(5,4,3,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10;backdrop-filter:blur(2px)}
+#modal .sheet{background:var(--paper);color:var(--ink);width:min(420px,100%);padding:26px 24px 22px;border-radius:3px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+#modal h2{font-family:var(--serif);font-weight:700;font-size:26px;margin:0 0 10px}
+#modal p{font-family:var(--serif);font-size:19px;line-height:1.45;margin:0 0 18px}
+#modal .close{background:none;border:1px solid var(--ink);color:var(--ink);padding:10px 16px;cursor:pointer;font-size:13px;border-radius:2px}
+#modal .close:hover{background:var(--ink);color:var(--paper)}
+#modal .sub{font-size:12px;color:#6b5d48;margin:-4px 0 14px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.keys button{padding:14px 0;background:transparent;border:1px solid var(--ink);color:var(--ink);font-family:var(--mono);font-size:18px;cursor:pointer;border-radius:2px}
+.keys button:hover{background:var(--ink);color:var(--paper)}
+.keys .zero{grid-column:2}
+.screen{font-family:var(--mono);font-size:30px;letter-spacing:.5em;text-align:center;padding:12px 0;background:#1c1812;color:var(--amber-2);border-radius:2px;margin-bottom:6px}
+.screen.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.levers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 6px}
+.levers button{padding:18px 6px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-family:var(--mono);color:var(--ink);border-radius:2px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.levers button:hover{background:var(--ink);color:var(--paper)}
+.levers .arrow{font-size:28px;line-height:1}
+.levers small{font-size:11px;letter-spacing:.08em}
+.ok{color:#2f6b3a;font-weight:500}
+</style>
+</head>
+<body>
+
+<section id="menu">
+  <h1>Cellule<br>9<span>une évasion à deux</span></h1>
+  <p>Vous êtes enfermés chacun dans une moitié de la pièce. Ce que vous voyez n'est pas la même chose. Trouvez les chiffres, déchiffrez les leviers et sortez ensemble.</p>
+  <div class="menu-row" id="startRow">
+    <button class="btn primary" id="createBtn">Créer une salle</button>
+    <input class="field" id="codeIn" maxlength="5" placeholder="Code de la salle" autocomplete="off" spellcheck="false" aria-label="Code de la salle">
+    <button class="btn" id="joinBtn">Rejoindre avec le code</button>
+  </div>
+  <div id="inviteBox" class="hidden">
+    <span>Envoyez ce lien à votre partenaire :</span>
+    <code id="inviteLink"></code>
+    <button class="btn" id="copyBtn">Copier le lien</button>
+    <span style="color:var(--mute);font-size:12px">En attente de votre partenaire…</span>
+  </div>
+  <div id="menuMsg" role="status"></div>
+</section>
+
+<section id="game" class="hidden">
+  <canvas id="view" aria-label="Vue première personne de la pièce"></canvas>
+  <div id="hud">
+    <div><b>Cellule 9</b><br><span id="timer">00:00</span></div>
+    <div style="text-align:right"><span id="partnerDot" class="dot"></span><span id="partnerTxt">en attente</span><br><span style="font-size:11px">salle <b id="roomTxt">-----</b></span></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="pad" aria-label="Commandes tactiles">
+    <span class="gap"></span><button data-k="up" aria-label="Avancer">▲</button><span class="gap"></span>
+    <button data-k="left" aria-label="Tourner à gauche">◀</button><button class="act" data-k="act" aria-label="Examiner">OUVRIR</button><button data-k="right" aria-label="Tourner à droite">▶</button>
+    <span class="gap"></span><button data-k="down" aria-label="Reculer">▼</button><span class="gap"></span>
+  </div>
+  <div id="chat">
+    <div id="chatLog" aria-live="polite"></div>
+    <form id="chatForm" autocomplete="off">
+      <input id="chatIn" maxlength="140" placeholder="Parler à votre partenaire…" aria-label="Message">
+      <button type="submit">Envoyer</button>
+    </form>
+  </div>
+</section>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ================= Plan de la pièce =================
+   # mur   . sol   D porte verrouillée
+   x →  colonne, y ↓ ligne                                     */
+const MAP = [
+  "###########",
+  "#.........#",
+  "#.........#",
+  "#.........#",
+  "#.........#",
+  "#.........#",
+  "#.........#",
+  "#.........#",
+  "#####D#####"
+];
+const DOOR = { x: 5, y: 8 };
+const START = { x: 5.5, y: 2.5, a: Math.PI / 2 };
+
+/* Objets : chaque joueur n'a pas les mêmes indices */
+const OBJS = [
+  { id: "carnet", x: 2.4, y: 6.4, kind: "text", scale: 0.45, title: "Carnet du gardien",
+    body: "« Le verrou de la porte est à quatre chiffres. Les deux premiers sont 4 et 7. Les deux derniers ne sont pas écrits ici. »",
+    sprite: "note" },
+  { id: "tableau", x: 5, y: 1.1, kind: "text", scale: 0.9, title: "Le tableau",
+    body: "Au dos du cadre, à la craie : « 2 puis 9. » Sur le panneau des leviers, quelqu'un a griffonné : « haut, bas, haut ».",
+    sprite: "painting" },
+  { id: "clavier", x: 1.4, y: 4.4, kind: "keypad", scale: 0.6, title: "Verrou", sprite: "keypad" },
+  { id: "leviers", x: 8.6, y: 1.5, kind: "levers", scale: 0.7, title: "Panneau", sprite: "levers" }
+];
+
+const SOLUTION_CODE = "4729";
+const SOLUTION_LEVERS = [1, 0, 1]; // 1 = haut, 0 = bas
+
+/* ================= État ================= */
+const $ = (s) => document.querySelector(s);
+const cv = $("#view"), cx = cv.getContext("2d");
+const P = { ...START };
+const other = { x: 0, y: 0, a: 0, seen: false, t: 0 };
+let S = { code: "", keyOk: false, levers: [0, 0, 0], leverOk: false, open: false, wrong: 0 };
+let isHost = false, peer = null, conns = [], link = null, roomCode = "";
+let started = 0, won = false, modalKind = null, lastFrame = performance.now();
+const keys = {};
+let W = 0, H = 0, flick = 0;
+
+/* ================= Utilitaires ================= */
+function setToast(text, ms = 3600) {
+  const t = $("#toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(setToast._t);
+  setToast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+function cellAt(x, y) {
+  const cx_ = Math.floor(x), cy = Math.floor(y);
+  if (cy < 0 || cy >= MAP.length || cx_ < 0 || cx_ >= MAP[0].length) return "#";
+  const c = MAP[cy][cx_];
+  if (c === "D") return S.open ? "." : "D";
+  return c;
+}
+const passable = (x, y) => cellAt(x, y) === ".";
+function send(msg) { conns.forEach((c) => { if (c.open) c.send(msg); }); }
+function randomCode() {
+  const a = "abcdefghjkmnpqrstuvwxyz23456789";
+  let s = ""; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)];
+  return s;
+}
+
+/* ================= Logique partagée (l'hôte fait foi) ================= */
+function apply(kind, val) {
+  if (kind === "digit") {
+    if (S.keyOk) return;
+    if (S.code.length < 4) S.code += String(val);
+    if (S.code.length === 4) {
+      if (S.code === SOLUTION_CODE) {
+        S.keyOk = true;
+        setToast("Le verrou cède dans un déclic.");
+      } else {
+        S.wrong = Date.now();
+        S.code = "";
+      }
+    }
+  } else if (kind === "clear") {
+    if (!S.keyOk) S.code = "";
+  } else if (kind === "lever") {
+    if (S.leverOk) return;
+    const i = Number(val);
+    S.levers[i] ^= 1;
+    S.leverOk = SOLUTION_LEVERS.every((v, j) => S.levers[j] === v);
+    if (S.leverOk) setToast("Les leviers s'enclenchent les uns après les autres.");
+  }
+  if (S.keyOk && S.leverOk && !S.open) {
+    S.open = true;
+    setToast("Quelque part, la porte s'ouvre. La sortie est au sud.", 5000);
+  }
+}
+function broadcastState() { send({ t: "state", s: S }); refreshModal(); }
+function act(kind, val) {
+  if (isHost) { apply(kind, val); broadcastState(); }
+  else send({ t: "act", kind, val });
+}
+
+/* ================= Réseau ================= */
+function wire(conn) {
+  conns.push(conn);
+  conn.on("open", () => {
+    setPartner(true);
+    if (isHost) { conn.send({ t: "state", s: S }); conn.send({ t: "hello" }); }
+    else conn.send({ t: "hello" });
+    startGame();
+  });
+  conn.on("data", onData);
+  conn.on("close", () => { conns = conns.filter((c) => c !== conn); setPartner(false); });
+  conn.on("error", () => setPartner(false));
+}
+function onData(m) {
+  switch (m.t) {
+    case "pos": other.x = m.x; other.y = m.y; other.a = m.a; other.seen = true; other.t = performance.now(); break;
+    case "state": S = m.s; if (!isHost) { refreshModal(); if (S.open && !won) setToast("La porte est ouverte. Rejoignez le sud.", 3000); } break;
+    case "act": if (isHost) { apply(m.kind, m.val); broadcastState(); } break;
+    case "chat": addChat(m.text, false); break;
+    case "hello": setPartner(true); break;
+  }
+}
+function setPartner(on) {
+  $("#partnerDot").classList.toggle("on", on);
+  $("#partnerTxt").textContent = on ? "connecté" : "en attente";
+}
+function hostRoom() {
+  roomCode = randomCode();
+  isHost = true;
+  peer = new Peer("c9-" + roomCode);
+  peer.on("open", () => {
+    link = location.href.split("?")[0].split("#")[0] + "?salle=" + roomCode;
+    $("#inviteLink").textContent = link;
+    $("#inviteBox").classList.remove("hidden");
+    $("#startRow").classList.add("hidden");
+    $("#roomTxt").textContent = roomCode;
+  });
+  peer.on("connection", (c) => { if (conns.length === 0) wire(c); else c.close(); });
+  peer.on("error", (e) => {
+    if (e.type === "unavailable-id") { peer.destroy(); hostRoom(); }
+    else showMenuError("Connexion impossible (" + e.type + ").");
+  });
+}
+function joinRoom(code) {
+  code = code.trim().toLowerCase();
+  if (code.length < 3) return showMenuError("Saisissez le code de la salle.");
+  roomCode = code;
+  isHost = false;
+  $("#roomTxt").textContent = code.toUpperCase();
+  peer = new Peer();
+  peer.on("open", () => {
+    const c = peer.connect("c9-" + code, { reliable: true });
+    wire(c);
+    setTimeout(() => { if (!conns.some((x) => x.open)) showMenuError("Salle introuvable. Vérifiez le code."); }, 6000);
+  });
+  peer.on("error", (e) => showMenuError(e.type === "peer-unavailable" ? "Salle introuvable. Vérifiez le code." : "Connexion impossible (" + e.type + ")."));
+}
+function showMenuError(t) { $("#menuMsg").textContent = t; }
+
+/* ================= Écrans ================= */
+function startGame() {
+  if (started) return;
+  started = performance.now();
+  $("#menu").classList.add("hidden");
+  $("#game").classList.remove("hidden");
+  $("#roomTxt").textContent = roomCode.toUpperCase();
+  resize();
+  if (isHost) setTimeout(() => setToast("Vous êtes dans la cellule. Votre partenaire voit ce que vous ne voyez pas."), 300);
+  else setTimeout(() => setToast("Vous êtes arrivé. Dites à votre partenaire ce que vous voyez."), 300);
+}
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", () => { if (started) resize(); });
+
+/* ================= Entrées ================= */
+const KEYMAP = {
+  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
+  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right"
+};
+window.addEventListener("keydown", (e) => {
+  if (!started) return;
+  if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+  const k = KEYMAP[e.code];
+  if (k) { keys[k] = true; e.preventDefault(); }
+  if (e.code === "KeyE" || e.code === "Space") { e.preventDefault(); interact(); }
+  if (e.code === "Escape") closeModal();
+  if (modalKind === "keypad" && /^Digit\d$/.test(e.code)) act("digit", e.code.slice(5));
+});
+window.addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+
+document.querySelectorAll("#pad button").forEach((b) => {
+  const k = b.dataset.k;
+  const down = (e) => { e.preventDefault(); if (k === "act") interact(); else keys[k] = true; };
+  const up = () => { if (k !== "act") keys[k] = false; };
+  b.addEventListener("pointerdown", down);
+  b.addEventListener("pointerup", up);
+  b.addEventListener("pointerleave", up);
+  b.addEventListener("pointercancel", up);
+});
+
+// Glisser à la souris (ou au doigt) pour tourner
+let drag = null;
+cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, moved: 0 }; });
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx);
+  P.a += dx * 0.006;
+});
+cv.addEventListener("pointerup", (e) => {
+  if (drag && drag.moved < 6) interact();
+  drag = null;
+});
+
+/* ================= Interaction ================= */
+function target() {
+  let best = null, bestD = 1.7;
+  const dx = Math.cos(P.a), dy = Math.sin(P.a);
+  for (const o of OBJS) {
+    const ox = o.x - P.x, oy = o.y - P.y;
+    const d = Math.hypot(ox, oy);
+    if (d > bestD) continue;
+    const facing = (ox * dx + oy * dy) / (d || 1);
+    if (facing < 0.35) continue;
+    best = o; bestD = d;
+  }
+  return best;
+}
+function interact() {
+  if (won) return;
+  if (modalKind) return closeModal();
+  const o = target();
+  if (o) return openObj(o);
+  // la porte
+  const dx = Math.cos(P.a), dy = Math.sin(P.a);
+  const px = P.x + dx * 1.2, py = P.y + dy * 1.2;
+  if (cellAt(px, py) === "D") {
+    setToast(S.open ? "La porte est ouverte. Passez." : "Une porte verrouillée. Elle attend un code et des leviers.", 3000);
+  }
+}
+function openObj(o) {
+  if (o.kind === "text") return openModal("text", `<h2>${o.title}</h2><p>${o.body}</p><button class="close" id="cl">Fermer</button>`);
+  if (o.kind === "keypad") return openModal("keypad", keypadHTML());
+  if (o.kind === "levers") return openModal("levers", leversHTML());
+}
+function openModal(kind, html) {
+  modalKind = kind;
+  $("#sheet").innerHTML = html;
+  $("#modal").classList.remove("hidden");
+  const c = $("#cl"); if (c) c.onclick = closeModal;
+  bindModal();
+}
+function closeModal() { modalKind = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
+function refreshModal() {
+  if (modalKind === "keypad") { $("#sheet").innerHTML = keypadHTML(); bindModal(); }
+  if (modalKind === "levers") { $("#sheet").innerHTML = leversHTML(); bindModal(); }
+}
+function keypadHTML() {
+  const shown = (S.code + "····").slice(0, 4).split("").join(" ");
+  const shake = Date.now() - S.wrong < 500 ? " shake" : "";
+  const done = S.keyOk ? `<p class="ok">Le verrou est ouvert.</p>` : "";
+  const keysHTML = [1,2,3,4,5,6,7,8,9].map((n) => `<button data-d="${n}">${n}</button>`).join("");
+  return `<h2>Verrou à quatre chiffres</h2>
+    <p class="sub">Ce que vous tapez apparaît aussi chez votre partenaire.</p>
+    <div class="screen${shake}" aria-live="polite">${S.keyOk ? "OUVERT" : shown}</div>
+    <div class="keys">${keysHTML}<button data-c="1" aria-label="Effacer">⌫</button><button class="zero" data-d="0">0</button></div>
+    ${done}<button class="close" id="cl">Fermer</button>`;
+}
+function leversHTML() {
+  const lab = (i) => `<button data-l="${i}" aria-label="Levier ${i + 1}">
+      <span>Levier ${i + 1}</span><span class="arrow">${S.levers[i] ? "↑" : "↓"}</span><small>${S.levers[i] ? "haut" : "bas"}</small></button>`;
+  const status = S.leverOk ? `<p class="ok">Les trois leviers sont enclenchés.</p>` : `<p class="sub">Le panneau est en attente de la bonne combinaison.</p>`;
+  return `<h2>Panneau des leviers</h2>${status}<div class="levers">${lab(0)}${lab(1)}${lab(2)}</div><button class="close" id="cl">Fermer</button>`;
+}
+function bindModal() {
+  $("#sheet").querySelectorAll("[data-d]").forEach((b) => b.onclick = () => act("digit", b.dataset.d));
+  $("#sheet").querySelectorAll("[data-c]").forEach((b) => b.onclick = () => act("clear"));
+  $("#sheet").querySelectorAll("[data-l]").forEach((b) => b.onclick = () => act("lever", b.dataset.l));
+  const c = $("#cl"); if (c) c.onclick = closeModal;
+}
+
+/* ================= Chat ================= */
+function addChat(text, mine) {
+  const d = document.createElement("div");
+  d.innerHTML = `<i>${mine ? "vous" : "partenaire"}</i> ${escapeHTML(text)}`;
+  const log = $("#chatLog");
+  log.appendChild(d);
+  while (log.children.length > 5) log.firstChild.remove();
+  setTimeout(() => { d.style.transition = "opacity 1.2s"; d.style.opacity = "0"; }, 9000);
+  setTimeout(() => d.remove(), 10500);
+}
+function escapeHTML(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+$("#chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("#chatIn").value.trim();
+  if (!v) return;
+  $("#chatIn").value = "";
+  send({ t: "chat", text: v });
+  addChat(v, true);
+});
+
+/* ================= Boucle principale ================= */
+const MOVE = 2.1, TURN = 2.2;
+function update(dt) {
+  if (won || modalKind) return;
+  let mv = 0, tn = 0;
+  if (keys.up) mv += 1; if (keys.down) mv -= 1;
+  if (keys.left) tn -= 1; if (keys.right) tn += 1;
+  P.a += tn * TURN * dt;
+  const dx = Math.cos(P.a) * mv * MOVE * dt, dy = Math.sin(P.a) * mv * MOVE * dt;
+  const nx = P.x + dx, ny = P.y + dy;
+  if (passable(nx + Math.sign(dx) * 0.2, P.y)) P.x = nx;
+  if (passable(P.x, ny + Math.sign(dy) * 0.2)) P.y = ny;
+
+  if (S.open && P.x >= DOOR.x && P.x < DOOR.x + 1 && P.y >= DOOR.y) {
+    won = true; showEnd();
+  }
+  const near = target();
+  const pr = $("#prompt");
+  if (near && !modalKind) { pr.textContent = "[E] " + promptFor(near); pr.classList.remove("hidden"); }
+  else if (!near && cellAt(P.x + Math.cos(P.a) * 1.2, P.y + Math.sin(P.a) * 1.2) === "D" && !modalKind) { pr.textContent = S.open ? "[E] Passer" : "[E] Examiner la porte"; pr.classList.remove("hidden"); }
+  else pr.classList.add("hidden");
+}
+function promptFor(o) {
+  return o.kind === "text" ? "Lire : " + o.title.toLowerCase() : o.kind === "keypad" ? "Utiliser le verrou" : "Toucher le panneau";
+}
+
+function render() {
+  if (!W) return;
+  const H2 = H / 2;
+  flick = 0.93 + 0.07 * Math.sin(performance.now() / 120) * Math.sin(performance.now() / 53);
+  // plafond et sol
+  const g = cx.createLinearGradient(0, 0, 0, H2);
+  g.addColorStop(0, "#0a0807"); g.addColorStop(1, "#1d1710");
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H2);
+  const f = cx.createLinearGradient(0, H2, 0, H);
+  f.addColorStop(0, "#2a2019"); f.addColorStop(1, "#0d0a08");
+  cx.fillStyle = f; cx.fillRect(0, H2, W, H2);
+
+  const fov = Math.PI / 2.5, plane = Math.tan(fov / 2);
+  const dX = Math.cos(P.a), dY = Math.sin(P.a);
+  const pX = -dY * plane, pY = dX * plane;
+  const COL = 2;
+  const zbuf = new Float32Array(Math.ceil(W / COL) + 1);
+
+  for (let x = 0, i = 0; x < W; x += COL, i++) {
+    const camX = (2 * x) / W - 1;
+    const rdX = dX + pX * camX, rdY = dY + pY * camX;
+    let mx = Math.floor(P.x), my = Math.floor(P.y);
+    const ddX = Math.abs(1 / rdX), ddY = Math.abs(1 / rdY);
+    let stepX, stepY, sdX, sdY;
+    if (rdX < 0) { stepX = -1; sdX = (P.x - mx) * ddX; } else { stepX = 1; sdX = (mx + 1 - P.x) * ddX; }
+    if (rdY < 0) { stepY = -1; sdY = (P.y - my) * ddY; } else { stepY = 1; sdY = (my + 1 - P.y) * ddY; }
+    let hit = null, side = 0;
+    for (let n = 0; n < 40 && !hit; n++) {
+      if (sdX < sdY) { sdX += ddX; mx += stepX; side = 0; }
+      else { sdY += ddY; my += stepY; side = 1; }
+      const c = cellAt(mx + 0.5, my + 0.5);
+      if (c === "#" || c === "D") hit = c;
+    }
+    if (!hit) continue;
+    const perp = side === 0 ? (mx - P.x + (1 - stepX) / 2) / rdX : (my - P.y + (1 - stepY) / 2) / rdY;
+    zbuf[i] = perp;
+    const lineH = Math.min(H * 2, H / perp);
+    const top = H2 - lineH / 2;
+    const wallX = side === 0 ? P.y + perp * rdY : P.x + perp * rdX;
+    const frac = wallX - Math.floor(wallX);
+    const hx = P.x + perp * rdX, hy = P.y + perp * rdY;
+    const L = Math.max(0, 1 - Math.hypot(hx - 5.5, hy - 4.2) / 6.5) * flick;
+    const shade = Math.max(0.08, 1 - perp * 0.14) * (side ? 0.72 : 1);
+    let r, gg, b;
+    if (hit === "D") {
+      const bar = Math.floor(frac * 9) % 2 ? 0.7 : 1;
+      r = (70 + 150 * L) * shade * bar; gg = (38 + 80 * L) * shade * bar; b = (30 + 40 * L) * shade * bar;
+    } else {
+      const course = Math.floor(frac * 5) % 2 ? 1 : 0.86;
+      const row = Math.floor((hy + hx) * 3) % 2 ? 1 : 0.94;
+      r = (44 + 190 * L) * shade * course * row;
+      gg = (36 + 128 * L) * shade * course * row;
+      b = (30 + 58 * L) * shade * course * row;
+    }
+    cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
+    cx.fillRect(x, top, COL + 0.5, lineH);
+  }
+
+  // sprites : objets puis partenaire
+  const sprites = OBJS.map((o) => ({ o, sx: o.x, sy: o.y }));
+  const list = [];
+  for (const s of sprites) list.push({ kind: "obj", o: s.o, sx: s.sx, sy: s.sy });
+  if (other.seen && performance.now() - other.t < 4000) list.push({ kind: "player", sx: other.x, sy: other.y });
+  const invDet = 1 / (pX * dY - dX * pY);
+  for (const s of list) {
+    const rx = s.sx - P.x, ry = s.sy - P.y;
+    const tX = invDet * (dY * rx - dX * ry);
+    const tY = invDet * (-pY * rx + pX * ry);
+    if (tY < 0.25) continue;
+    const scrX = (W / 2) * (1 + tX / tY);
+    const col = Math.min(zbuf.length - 1, Math.max(0, Math.floor(scrX / COL)));
+    if (zbuf[col] && tY > zbuf[col]) continue;
+    const h = Math.min(H * 1.6, H / tY);
+    if (s.kind === "obj") drawObj(s.o, scrX, H2, h, tY);
+    else drawPlayer(scrX, H2, h);
+  }
+
+  // vignette et lumière chaude
+  const v = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.78)");
+  cx.fillStyle = v; cx.fillRect(0, 0, W, H);
+  // cadre de visée discret
+  cx.strokeStyle = "rgba(233,223,203,.35)";
+  cx.beginPath(); cx.moveTo(W / 2 - 5, H / 2); cx.lineTo(W / 2 + 5, H / 2); cx.moveTo(W / 2, H / 2 - 5); cx.lineTo(W / 2, H / 2 + 5); cx.stroke();
+}
+
+function drawObj(o, x, horizon, h, depth) {
+  const k = o.scale;
+  const w = h * k;
+  const shadeA = Math.max(0.25, 1 - depth * 0.12);
+  cx.save();
+  cx.globalAlpha = shadeA;
+  if (o.sprite === "keypad") {
+    const top = horizon - h * 0.05, bottom = top + h * 0.34;
+    const left = x - w * 0.5, rw = w;
+    cx.fillStyle = "#1d1b17"; cx.fillRect(left, top, rw, bottom - top);
+    cx.strokeStyle = "#8a6a34"; cx.lineWidth = Math.max(1, h * 0.012); cx.strokeRect(left, top, rw, bottom - top);
+    const sw = rw * 0.6, sh = (bottom - top) * 0.16;
+    cx.fillStyle = S.keyOk ? "#7cc28a" : (S.code ? "#e0a24a" : "#2c3a2b");
+    cx.fillRect(x - sw / 2, top + (bottom - top) * 0.1, sw, sh);
+    cx.fillStyle = "#3a352c";
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+      cx.fillRect(left + rw * (0.2 + c * 0.25), top + (bottom - top) * (0.35 + r * 0.14), rw * 0.15, (bottom - top) * 0.1);
+    }
+  } else if (o.sprite === "levers") {
+    const top = horizon - h * 0.45, bottom = horizon + h * 0.05;
+    const left = x - w * 0.5;
+    cx.fillStyle = "#211d17"; cx.fillRect(left, top, w, bottom - top);
+    cx.strokeStyle = "#8a6a34"; cx.lineWidth = Math.max(1, h * 0.012); cx.strokeRect(left, top, w, bottom - top);
+    for (let i = 0; i < 3; i++) {
+      const bx = left + w * (0.22 + i * 0.28);
+      const mid = (top + bottom) / 2;
+      const tip = S.levers[i] ? top + (bottom - top) * 0.15 : mid + (bottom - top) * 0.25;
+      cx.strokeStyle = "#c9b38a"; cx.lineWidth = Math.max(2, h * 0.03);
+      cx.beginPath(); cx.moveTo(bx, mid + (bottom - top) * 0.2); cx.lineTo(bx, tip); cx.stroke();
+      cx.fillStyle = "#e0a24a"; cx.beginPath(); cx.arc(bx, tip, Math.max(2, h * 0.03), 0, Math.PI * 2); cx.fill();
+    }
+  } else if (o.sprite === "note") {
+    const bottom = horizon + h * 0.5, hh = h * 0.12;
+    cx.fillStyle = "#e8dcc0"; cx.fillRect(x - w * 0.5, bottom - hh, w, hh);
+    cx.fillStyle = "#6e5a3a"; for (let i = 0; i < 3; i++) cx.fillRect(x - w * 0.35, bottom - hh + hh * (0.25 + i * 0.25), w * 0.7, Math.max(1, hh * 0.08));
+  } else if (o.sprite === "painting") {
+    const top = horizon - h * 0.3, bottom = horizon + h * 0.05;
+    const left = x - w * 0.5;
+    cx.fillStyle = "#c79a48"; cx.fillRect(left - h * 0.02, top - h * 0.02, w + h * 0.04, bottom - top + h * 0.04);
+    cx.fillStyle = "#1e2a32"; cx.fillRect(left, top, w, bottom - top);
+    cx.fillStyle = "#3d5a66"; cx.beginPath(); cx.arc(x, (top + bottom) / 2, Math.min(w, bottom - top) * 0.22, 0, Math.PI * 2); cx.fill();
+  }
+  cx.restore();
+}
+
+function drawPlayer(x, horizon, h) {
+  const w = h * 0.34;
+  const top = horizon - h * 0.2, bottom = horizon + h * 0.5;
+  cx.save();
+  cx.globalAlpha = 0.85;
+  cx.fillStyle = "#2b6d61";
+  cx.beginPath(); cx.ellipse(x, top + (bottom - top) * 0.18, w * 0.28, w * 0.3, 0, 0, Math.PI * 2); cx.fill();
+  cx.beginPath(); cx.moveTo(x - w * 0.5, bottom); cx.quadraticCurveTo(x - w * 0.5, top + (bottom - top) * 0.4, x, top + (bottom - top) * 0.38);
+  cx.quadraticCurveTo(x + w * 0.5, top + (bottom - top) * 0.4, x + w * 0.5, bottom); cx.closePath(); cx.fill();
+  cx.restore();
+}
+
+function showEnd() {
+  const t = $("#timer").textContent;
+  $("#sheet").innerHTML = `<h2>Vous êtes sortis.</h2><p>Cellule 9, déverrouillée en ${t}. Les deux moitiés de la pièce ont fini par se rejoindre.</p><button class="close" id="cl">Revenir à la pièce</button>`;
+  $("#modal").classList.remove("hidden");
+  modalKind = "end";
+  $("#cl").onclick = () => { P.y = 6; won = false; closeModal(); };
+}
+
+function tickTimer() {
+  if (!started || won) return;
+  const s = Math.floor((performance.now() - started) / 1000);
+  $("#timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+let lastSend = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (started) {
+    update(dt);
+    render();
+    tickTimer();
+    if (conns.length && now - lastSend > 100) {
+      lastSend = now;
+      send({ t: "pos", x: P.x, y: P.y, a: P.a });
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ================= Démarrage ================= */
+$("#createBtn").onclick = () => { showMenuError(""); hostRoom(); };
+$("#joinBtn").onclick = () => joinRoom($("#codeIn").value);
+$("#codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("#codeIn").value); });
+$("#copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(link); $("#copyBtn").textContent = "Lien copié"; }
+  catch (e) { $("#copyBtn").textContent = "Copie manuelle ci-dessus"; }
+};
+
+const params = new URLSearchParams(location.search);
+if (params.get("salle")) {
+  $("#codeIn").value = params.get("salle");
+  joinRoom(params.get("salle"));
+  showMenuError("Connexion à la salle…");
+}
+
+if (typeof Peer === "undefined") showMenuError("Connexion réseau indisponible. Rechargez la page.");
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
