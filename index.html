@@ -50,6 +50,13 @@ button,input{font:inherit}
 #hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:12px;color:var(--mute);gap:12px}
 #hud b{color:var(--text);font-weight:500}
 #hud .r{text-align:right}
+#pauseBtn{pointer-events:auto;background:rgba(20,25,20,.82);border:1px solid #9a8058;color:#e8dfca;padding:6px 11px;border-radius:2px;cursor:pointer;font-size:12px;margin-bottom:6px}
+#pausePanel{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(8,10,8,.78);backdrop-filter:blur(7px)}
+#pausePanel .pauseCard{width:min(380px,88vw);padding:30px;background:linear-gradient(145deg,#28251e,#121713);border:1px solid #806b4b;box-shadow:0 24px 70px #000b;text-align:center}
+#pausePanel h2{font:500 42px var(--serif);color:#e8dfca;margin:0 0 8px}
+#pausePanel p{color:#a9aa9b;font:12px var(--mono);letter-spacing:.08em;margin:0 0 22px}
+#resumeBtn{background:#b89a69;color:#17140f;border:0;padding:12px 24px;cursor:pointer;font:13px var(--mono)}
+#chat{z-index:9}
 #soundBtn{pointer-events:auto;background:rgba(11,10,9,.6);border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:2px;cursor:pointer;font-size:12px;margin-bottom:6px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
 .dot.on{background:var(--teal)}
@@ -135,7 +142,7 @@ button,input{font:inherit}
   <canvas id="view" aria-label="Vue première personne de la pièce"></canvas>
   <div id="hud">
     <div><b id="lvlTxt">Niveau 1</b><br><span id="roomName">Cellule</span> &nbsp; <span id="timer">00:00</span></div>
-    <div class="r"><button id="soundBtn" aria-pressed="false">Son : activé</button><br><span id="partnerDot" class="dot"></span><span id="partnerTxt">en attente</span><br><span>salle <b id="roomTxt">-----</b></span></div>
+    <div class="r"><button id="soundBtn" aria-pressed="false">Son : activé</button> <button id="pauseBtn" type="button">Ⅱ Pause</button><br><span id="partnerDot" class="dot"></span><span id="partnerTxt">en attente</span><br><span>salle <b id="roomTxt">-----</b></span></div>
   </div>
   <div id="portraits">
     <div class="pt" id="ptMe"><canvas id="pMe" width="128" height="128"></canvas><span>vous</span></div>
@@ -148,6 +155,7 @@ button,input{font:inherit}
     <button data-k="left" aria-label="Tourner à gauche">◀</button><button class="act" data-k="act" aria-label="Examiner">OUVRIR</button><button data-k="right" aria-label="Tourner à droite">▶</button>
     <span class="gap"></span><button data-k="down" aria-label="Reculer">▼</button><span class="gap"></span>
   </div>
+  <div id="pausePanel" class="hidden"><div class="pauseCard"><h2>Pause</h2><p>LA PARTIE EST SUSPENDUE</p><button id="resumeBtn">REPRENDRE</button></div></div>
   <div id="chat">
     <div id="chatLog" aria-live="polite"></div>
     <form id="chatForm" autocomplete="off">
@@ -372,7 +380,13 @@ function genLevel(lvl) {
   const take = () => ring.pop();
   const objs = [];
   const blocked = new Set();
-  const put = (o, cell) => { o.x = cell.x + 0.5; o.y = cell.y + 0.5; objs.push(o); blocked.add(cell.y * w + cell.x); return o; };
+  const put = (o, cell) => {
+    // Positionner le mobilier au bord de sa case, contre la cloison la plus proche.
+    const walls = [{x:cell.x-1,y:cell.y,dx:-.28,dy:0},{x:cell.x+1,y:cell.y,dx:.28,dy:0},{x:cell.x,y:cell.y-1,dx:0,dy:-.28},{x:cell.x,y:cell.y+1,dx:0,dy:.28}];
+    const nearest = walls.find(n => map[n.y]?.[n.x] === "#");
+    o.x = cell.x + .5 + (nearest?.dx || 0); o.y = cell.y + .5 + (nearest?.dy || 0);
+    objs.push(o); blocked.add(cell.y * w + cell.x); return o;
+  };
 
   // puzzles
   const codeLen = 3 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0);
@@ -401,19 +415,19 @@ function genLevel(lvl) {
   const lamps = [];
   for (let i = 0; i < lampCount; i++) { const c = take(); const o = put({ kind: "decor", type: "lamp", sprite: "lamp" }, c); lamps.push(o); }
   const decorSets = [
-    ["desk","chair","filing","plant","clock","cabinet","coffee"],
+    ["desk","chair","filing","clock","cabinet","coffee","box"],
     ["shelf","filing","desk","chair","box","clock","cabinet"],
     ["desk","monitor","cabinet","chair","lamp","filing","printer"],
-    ["sofa","coffee","plant","clock","cabinet","chair"],
+    ["sofa","coffee","clock","cabinet","chair","box"],
     ["console","monitor","cable","cabinet","chair","lamp"],
     ["desk","map","filing","chair","clock","cabinet"],
-    ["plant","cabinet","watering","desk","chair","lamp"],
+    ["cabinet","watering","desk","chair","lamp","box"],
     ["toolbox","cabinet","cable","workbench","lamp","chair"],
     ["filing","shelf","box","desk","clock","cabinet"],
     ["console","monitor","screen","cable","chair","cabinet"]
   ];
   const decorTypes = decorSets[lvl] || decorSets[0];
-  const dCount = 10 + Math.floor(lvl / 2);
+  const dCount = 7 + Math.floor(lvl / 3);
   for (let i = 0; i < dCount; i++) {
     const c = take(); if (!c) break;
     const type = pick(decorTypes);
@@ -436,7 +450,7 @@ const freshState = (lvl) => {
 let S = { lvl: 0, open: false, done: false, p: null };
 let L = null, curLvl = -1, busy = false;
 let isHost = false, peer = null, conns = [], link = "", roomCode = "";
-let started = 0, modalKind = null, lastFrame = performance.now();
+let started = 0, modalKind = null, lastFrame = performance.now(), paused = false;
 const P = { x: 0, y: 0, a: Math.PI / 2, walk: 0, moved: 0 };
 const other = { x: 0, y: 0, a: 0, seen: false, t: 0, walk: 0, av: AVATARS[0], lvl: -1, lastX: 0, lastY: 0 };
 const keys = {};
@@ -738,6 +752,16 @@ cv.addEventListener("pointermove", (e) => {
 });
 cv.addEventListener("pointerup", () => { if (drag && drag.moved < 6) interact(); drag = null; });
 $("#soundBtn").onclick = () => { ensureAudio(); setMute(!muted); };
+function setPaused(value){
+  paused=!!value; keys.up=keys.down=keys.left=keys.right=false;
+  $("#pausePanel").classList.toggle("hidden",!paused);
+  $("#pauseBtn").textContent=paused?"▶ Reprendre":"Ⅱ Pause";
+  $("#pauseBtn").setAttribute("aria-pressed",String(paused));
+}
+$("#pauseBtn").onclick=()=>setPaused(!paused);
+$("#resumeBtn").onclick=()=>setPaused(false);
+window.addEventListener("keydown",e=>{if(e.code==="Escape"&&started){e.preventDefault();setPaused(!paused);}});
+
 
 /* ================= Interaction ================= */
 function target() {
@@ -856,7 +880,7 @@ $("#chatForm").addEventListener("submit", (e) => {
 /* ================= Boucle principale ================= */
 const MOVE = 2.1, TURN = 2.2;
 function update(dt) {
-  if (!L || busy || modalKind) return;
+  if (!L || busy || modalKind || paused) return;
   let mv = 0, tn = 0;
   if (keys.up) mv += 1; if (keys.down) mv -= 1;
   if (keys.left) tn -= 1; if (keys.right) tn += 1;
@@ -1026,24 +1050,26 @@ function buildThreeRoom(){
    continue;
   }
   if(o.kind!=="decor"){
-   box(world3D,x,1.65,z,.72,.7,.12,darkWood);
-   box(world3D,x,1.68,z-.08,.56,.52,.035,mat(0x182b28,.35));
-   for(let j=0;j<3;j++)box(world3D,x-.18+j*.18,1.68,z-.11,.025,.3,.025,gold);
+   box(world3D,x,1.55,z,.48,.48,.09,darkWood);
+   box(world3D,x,1.58,z-.06,.36,.34,.025,mat(0x182b28,.35));
+   for(let j=0;j<3;j++)box(world3D,x-.12+j*.12,1.58,z-.085,.018,.2,.018,gold);
    continue;
   }
   switch(o.type){
    case "desk":case "workbench":case "console":
-    box(world3D,x,.9,z,1.8,.16,.82,wood);box(world3D,x,.46,z,.12,.8,.68,darkWood);
-    box(world3D,x,.98,z,.8,.035,.04,gold);break;
+    box(world3D,x,.78,z,1.12,.13,.56,wood);box(world3D,x,.4,z,.09,.68,.46,darkWood);
+    box(world3D,x,.86,z,.55,.025,.025,gold);break;
    case "chair":case "sofa":
     box(world3D,x,.55,z,.9,.18,.85,mat(0x173b32));box(world3D,x,.95,z-.34,.9,.8,.16,mat(0x164438));
     for(const dx of [-.36,.36])for(const dz of [-.3,.3])box(world3D,x+dx,.25,z+dz,.07,.5,.07,darkWood);break;
    case "cabinet":case "filing":case "shelf":
-    box(world3D,x,1.25,z,.9,2.45,.5,wood);
-    for(let j=0;j<4;j++){box(world3D,x, .42+j*.55,z-.27,.82,.045,.035,gold);box(world3D,x, .42+j*.55,z-.3,.72,.025,.03,darkWood);}
+    box(world3D,x,1.05,z,.66,1.95,.38,wood);
+    for(let j=0;j<4;j++){box(world3D,x, .34+j*.43,z-.205,.6,.035,.025,gold);box(world3D,x, .34+j*.43,z-.23,.52,.02,.02,darkWood);}
     for(const dx of [-.28,.28])cylinder(world3D,x+dx,1.25,z-.3,.025,.025,.12,gold).rotation.x=Math.PI/2;break;
    case "plant":
-    cylinder(world3D,x,.28,z,.28,.22,.5,mat(0x75472c));for(let j=0;j<7;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),mat(0x244b2c));leaf.position.set(x+Math.sin(j*2.4)*.3,.8+(j%3)*.17,z+Math.cos(j*2.4)*.3);leaf.scale.set(.6,1.8,.55);world3D.add(leaf);}break;
+    // Aucun arbre décoratif : petite plante d'intérieur en pot, à hauteur de meuble.
+    cylinder(world3D,x,.14,z,.11,.09,.25,mat(0x75472c));
+    for(let j=0;j<4;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(0x244b2c));leaf.position.set(x+Math.sin(j*1.7)*.09,.34+(j%2)*.04,z+Math.cos(j*1.7)*.09);leaf.scale.set(.7,1.25,.55);world3D.add(leaf);}break;
    case "clock":
     cylinder(world3D,x,2,z,.34,.34,.1,gold).rotation.x=Math.PI/2;
     cylinder(world3D,x,2,z-.06,.27,.27,.03,mat(0xe4d5ae)).rotation.x=Math.PI/2;break;
@@ -1315,7 +1341,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   if (started) {
-    update(dt);
+    if(!paused) update(dt);
     render();
     tickTimer();
     tickAnim(me.anim, dt); tickAnim(pa.anim, dt);
