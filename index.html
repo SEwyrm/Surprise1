@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%231c302b%22/%3E%3Cpath d=%22M14 50V14h8l10 15 10-15h8v36h-9V29L32 42 23 29v21z%22 fill=%22%23c9a56a%22/%3E%3C/svg%3E">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a09">
@@ -956,7 +957,7 @@ async function initThree(){
     renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
     renderer3D.outputColorSpace=THREE.SRGBColorSpace;
     renderer3D.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer3D.toneMappingExposure=1.18;
+    renderer3D.toneMappingExposure=1.0;
     renderer3D.shadowMap.enabled=true;
     renderer3D.shadowMap.type=THREE.PCFSoftShadowMap;
     scene3D=new THREE.Scene(); scene3D.background=new THREE.Color(0x100d09);
@@ -970,10 +971,10 @@ async function initThree(){
 }
 function mat(color,rough=.72,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
 function box(parent,x,y,z,w,h,d,material,bevel=0){
-  const g=new THREE.BoxGeometry(w,h,d); const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  const g=new THREE.BoxGeometry(w,h,d); const m=new THREE.Mesh(g,material);m.position.set(x,y,z);if(m){m.castShadow=true;m.receiveShadow=true;}parent.add(m);return m;
 }
 function cylinder(parent,x,y,z,r1,r2,h,material){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),material);m.position.set(x,y,z);if(m){m.castShadow=true;m.receiveShadow=true;}parent.add(m);return m;
 }
 function makePatternTexture(base,accent,kind){
  const c=document.createElement("canvas");c.width=512;c.height=512;const q=c.getContext("2d");q.fillStyle=base;q.fillRect(0,0,512,512);
@@ -985,9 +986,9 @@ function buildThreeRoom(){
  if(!threeReady||!L)return;
  if(world3D)scene3D.remove(world3D);
  world3D=new THREE.Group();scene3D.add(world3D);
- const wood=new THREE.MeshStandardMaterial({map:makePatternTexture("#392315","#76502e","wood"),roughness:.48});
- const darkWood=mat(0x21140d,.42),gold=mat(0xb18a4d,.28,.72),brass=mat(0x806034,.3,.75);
- const wallMat=new THREE.MeshStandardMaterial({map:makePatternTexture("#35271d","#5a4030","wood"),roughness:.82});
+ const wood=new THREE.MeshStandardMaterial({map:makePatternTexture("#392315","#76502e","wood"),roughness:.48,side:THREE.DoubleSide});
+ const darkWood=mat(0x21140d,.42),gold=mat(0xb18a4d,.28,.72),brass=mat(0x806034,.3,.75); darkWood.side=THREE.DoubleSide;
+ const wallMat=new THREE.MeshStandardMaterial({map:makePatternTexture("#35271d","#5a4030","wood"),roughness:.82,side:THREE.DoubleSide});
  const carpet=new THREE.MeshStandardMaterial({map:makePatternTexture("#123c35","#39766a","carpet"),roughness:1});
  const ceiling=mat(0x17130e,.92),glass=new THREE.MeshStandardMaterial({color:0x31534e,roughness:.22,metalness:.18,transparent:true,opacity:.8});
  const W=L.w,D=L.h;
@@ -1034,10 +1035,10 @@ function buildThreeRoom(){
   }
  }
  // Lustres, appliques et éclairage chaleureux
- const ambient=new THREE.HemisphereLight(0xc9d8c8,0x21150d,1.15);scene3D.add(ambient);
- const warm=new THREE.PointLight(0xffc477,115,22,2);warm.position.set(W/2,3.1,D/2);warm.castShadow=true;world3D.add(warm);
+ const ambient=new THREE.HemisphereLight(0xc9d8c8,0x21150d,.72);scene3D.add(ambient);
+ const warm=new THREE.PointLight(0xffc477,62,22,2);warm.position.set(W/2,3.1,D/2);warm.castShadow=true;world3D.add(warm);
  for(let z=3;z<D-1;z+=5)for(const x of [1.2,W-1.2]){
-  const lamp=new THREE.PointLight(0xffbd70,24,7,2);lamp.position.set(x,2.55,z);world3D.add(lamp);
+  const lamp=new THREE.PointLight(0xffbd70,14,7,2);lamp.position.set(x,2.55,z);world3D.add(lamp);
   cylinder(world3D,x,2.9,z,.055,.055,.5,gold);
   const shade=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshStandardMaterial({color:0xffe0a1,emissive:0xffa43a,emissiveIntensity:1.2}));shade.position.set(x,2.65,z);world3D.add(shade);
  }
