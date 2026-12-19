@@ -329,32 +329,42 @@ function genLevel(lvl) {
   const R = rng((SEED ^ Math.imul(lvl + 1, 2654435761)) >>> 0);
   const pick = (a) => a[Math.floor(R() * a.length)];
   const th = THEMES[lvl];
-  const w = lvl < 3 ? 9 : lvl < 7 ? 11 : 13;
-  const h = w === 9 ? 9 : pick([9, 11]);
-  const map = [];
-  for (let y = 0; y < h; y++) {
-    const row = [];
-    for (let x = 0; x < w; x++) {
-      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1;
-      const pil = x % 2 === 1 && y % 2 === 1 && x >= 3 && x <= w - 4 && y >= 3 && y <= h - 4;
-      row.push(edge || pil ? "#" : ".");
-    }
-    map.push(row);
+  // Grand étage ouvert : plusieurs ailes reliées par des passages larges.
+  // Les dimensions sont volontairement bien supérieures à l'ancienne petite cellule.
+  const w = 25, h = 19;
+  const map = Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) =>
+      (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? "#" : "."
+    )
+  );
+  // Cloisons architecturales : elles séparent les espaces sans enfermer le joueur.
+  // Chaque cloison possède plusieurs ouvertures pour créer une circulation naturelle.
+  for (let y = 2; y < h - 2; y++) {
+    if (y !== 4 && y !== 9 && y !== 14) map[y][8] = "#";
+    if (y !== 3 && y !== 9 && y !== 15) map[y][16] = "#";
   }
-  // porte sur le mur sud ou nord
+  for (let x = 3; x < w - 3; x++) {
+    if (x !== 5 && x !== 12 && x !== 20) map[9][x] = "#";
+  }
+  // Élargir les passages en supprimant les angles trop serrés autour des ouvertures.
+  for (const [x,y] of [[8,4],[8,9],[8,14],[16,3],[16,9],[16,15],[5,9],[12,9],[20,9]]) {
+    map[y][x] = ".";
+    if (y > 1 && y < h - 2 && (x === 8 || x === 16)) map[y+1][x] = ".";
+  }
   const south = R() < 0.6;
-  const door = { x: 2 + Math.floor(R() * (w - 4)), y: south ? h - 1 : 0 };
+  const door = { x: 12, y: south ? h - 1 : 0 };
   map[door.y][door.x] = "D";
-  const start = south ? { x: Math.floor(w / 2) + 0.5, y: 2.5 } : { x: Math.floor(w / 2) + 0.5, y: h - 2.5 };
+  const start = south ? { x: 12.5, y: 16.5 } : { x: 12.5, y: 2.5 };
 
-  // cases le long des murs (libres)
+  // Points de placement répartis dans les différentes ailes, en gardant les couloirs dégagés.
   const ring = [];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const onRing = x === 1 || x === w - 2 || y === 1 || y === h - 2;
+    const wallSide = x === 1 || x === w - 2 || y === 1 || y === h - 2 ||
+      x === 7 || x === 9 || x === 15 || x === 17 || y === 8 || y === 10;
     const corner = (x === 1 || x === w - 2) && (y === 1 || y === h - 2);
-    const nearDoor = Math.abs(x - door.x) <= 1 && (Math.abs(y - door.y) <= 1 || Math.abs(y - (south ? h - 2 : 1)) <= 0);
-    const nearStart = Math.abs(x - start.x) < 1.5 && Math.abs(y - start.y) < 1.5;
-    if (onRing && !corner && !nearDoor && !nearStart) ring.push({ x, y });
+    const nearDoor = Math.abs(x - door.x) <= 2 && Math.abs(y - door.y) <= 2;
+    const nearStart = Math.abs(x - start.x) < 3 && Math.abs(y - start.y) < 3;
+    if (wallSide && !corner && !nearDoor && !nearStart && map[y][x] === ".") ring.push({ x, y });
   }
   for (let i = ring.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ring[i], ring[j]] = [ring[j], ring[i]]; }
   const take = () => ring.pop();
@@ -401,7 +411,7 @@ function genLevel(lvl) {
     ["console","monitor","screen","cable","chair","cabinet"]
   ];
   const decorTypes = decorSets[lvl] || decorSets[0];
-  const dCount = 5 + Math.floor(lvl / 3);
+  const dCount = 10 + Math.floor(lvl / 2);
   for (let i = 0; i < dCount; i++) {
     const c = take(); if (!c) break;
     const type = pick(decorTypes);
@@ -931,7 +941,7 @@ function render() {
     if (rdX < 0) { stepX = -1; sdX = (P.x - mx) * ddX; } else { stepX = 1; sdX = (mx + 1 - P.x) * ddX; }
     if (rdY < 0) { stepY = -1; sdY = (P.y - my) * ddY; } else { stepY = 1; sdY = (my + 1 - P.y) * ddY; }
     let hit = null, side = 0;
-    for (let n = 0; n < 40 && !hit; n++) {
+    for (let n = 0; n < 72 && !hit; n++) {
       if (sdX < sdY) { sdX += ddX; mx += stepX; side = 0; }
       else { sdY += ddY; my += stepY; side = 1; }
       const c = cellAt(mx + 0.5, my + 0.5);
