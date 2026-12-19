@@ -44,7 +44,9 @@ button,input{font:inherit}
 
 /* ---------- Game ---------- */
 #game{position:fixed;inset:0}
-#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;z-index:0}
+#threeView{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+#hud,#portraits,#toast,#prompt,#pad,#chat{z-index:2}
 #hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:12px;color:var(--mute);gap:12px}
 #hud b{color:var(--text);font-weight:500}
 #hud .r{text-align:right}
@@ -655,7 +657,7 @@ function startGame() {
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = cv.clientWidth; H = cv.clientHeight;
-  if(threeReady)resizeThree();
+  if(threeReady){ resizeThree(); if(started){ threeCanvas.style.display="block"; cv.style.opacity="0"; } }
   cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -685,7 +687,10 @@ function loadLevel(lvl) {
   P.x = L.start.x; P.y = L.start.y; P.a = L.start.y < L.h / 2 ? Math.PI / 2 : -Math.PI / 2;
   $("#lvlTxt").textContent = `Niveau ${lvl + 1} / ${TOTAL}`;
   $("#roomName").textContent = L.name;
-  if(threeReady)buildThreeRoom();
+  if(threeReady){
+    try { buildThreeRoom(); threeCanvas.style.display="block"; cv.style.opacity="0"; }
+    catch(err){ console.error("Erreur construction scène 3D",err); threeReady=false; threeCanvas.style.display="none"; cv.style.opacity="1"; }
+  }
   if (AC && droneOsc) droneOsc.frequency.setTargetAtTime(38 + lvl * 2, AC.currentTime, 0.5);
 }
 function showEnd() {
@@ -918,7 +923,7 @@ function wallPattern(kind, x, top, lineH, frac, shadeF) {
 let THREE=null, renderer3D=null, scene3D=null, camera3D=null, world3D=null, threeReady=false;
 const threeCanvas=document.createElement("canvas");
 threeCanvas.id="threeView";
-threeCanvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0";
+threeCanvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;display:none";
 $("#game").insertBefore(threeCanvas,$("#hud"));
 async function initThree(){
   try{
@@ -933,8 +938,10 @@ async function initThree(){
     scene3D=new THREE.Scene(); scene3D.background=new THREE.Color(0x100d09);
     camera3D=new THREE.PerspectiveCamera(72,1,.05,100);
     camera3D.position.y=1.68;
-    threeReady=true; resizeThree(); buildThreeRoom();
-    threeCanvas.style.display="block"; cv.style.opacity="0";
+    threeReady=true; resizeThree();
+    if(L) buildThreeRoom();
+    threeCanvas.style.display="block";
+    cv.style.opacity="0";
   }catch(err){console.warn("Three.js indisponible, retour au rendu de secours",err);threeReady=false;threeCanvas.style.display="none";cv.style.opacity="1";}
 }
 function mat(color,rough=.72,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
@@ -1064,7 +1071,18 @@ function resizeThree(){
 
 function render() {
   if (!W || !L || !S.p) return;
-  if(threeReady){camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a-Math.PI/2;renderer3D.render(scene3D,camera3D);return;}
+  if(threeReady && world3D && renderer3D && camera3D){
+    try {
+      camera3D.position.set(P.x,1.68,P.y);
+      camera3D.rotation.order="YXZ";
+      camera3D.rotation.y=-P.a-Math.PI/2;
+      renderer3D.render(scene3D,camera3D);
+      return;
+    } catch(err) {
+      console.error("Rendu Three.js interrompu, retour au rendu classique",err);
+      threeReady=false; threeCanvas.style.display="none"; cv.style.opacity="1";
+    }
+  }
   const H2 = H / 2;
   const t = performance.now() / 1000;
   flick = 0.93 + 0.07 * Math.sin(t * 9.1) * Math.sin(t * 3.7);
