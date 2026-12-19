@@ -962,7 +962,7 @@ async function initThree(){
     renderer3D.shadowMap.type=THREE.PCFSoftShadowMap;
     scene3D=new THREE.Scene(); scene3D.background=new THREE.Color(0x100d09);
     camera3D=new THREE.PerspectiveCamera(72,1,.05,100);
-    camera3D.position.y=1.68;
+    camera3D.position.y=1.38;
     threeReady=true; resizeThree();
     if(L) buildThreeRoom();
     threeCanvas.style.display="block";
@@ -994,42 +994,50 @@ function buildThreeRoom(){
  const W=L.w,D=L.h;
  box(world3D,W/2,-.12,D/2,W,.24,D,mat(0x24170f));
  box(world3D,W/2,.012,D/2,W-2,.035,D-2,carpet);
- box(world3D,W/2,3.55,D/2,W,.22,D,ceiling);
+ box(world3D,W/2,2.98,D/2,W,.18,D,ceiling);
  // Plancher bois apparent et bordures de tapis
  for(let x=0;x<W;x+=1.2)box(world3D,x+.6,.015,.32,1.16,.025,.62,wood);
  for(let z=0;z<D;z+=1.2)box(world3D,.32,.015,z+.6,.62,.025,1.16,wood);
- // Murs continus : orientation adaptee aux cloisons verticales et horizontales.
- // Les anciennes plaques etaient toutes posees dans le meme sens, ce qui laissait
- // les cloisons verticales presque invisibles depuis l'interieur.
+ // Construction fiable des murs par les bords des cases praticables.
+ // Chaque bord qui touche un mur ou l'exterieur recoit un vrai segment continu.
+ const wallH=2.85, wallT=.18;
+ const wallFaces=new Set();
+ const addWall=(x,y,z,w,d)=>{
+   const key=[x.toFixed(3),y.toFixed(3),z.toFixed(3),w.toFixed(3),d.toFixed(3)].join(":");
+   if(wallFaces.has(key))return; wallFaces.add(key);
+   const body=box(world3D,x,wallH/2,z,w,wallH,d,wallMat);
+   body.material.side=THREE.DoubleSide;
+   // Socle en bois et corniche : visibles depuis les deux cotes.
+   box(world3D,x,.16,z,w,.30,d,wood);
+   box(world3D,x,wallH-.12,z,w,.12,d,gold);
+ };
  for(let y=0;y<D;y++)for(let x=0;x<W;x++){
-  const cell=L.map[y][x];
-  if(cell!=="#"&&cell!=="D")continue;
-  const door=cell==="D";
-  const verticalRun =
-    (L.map[y-1]?.[x]==="#" || L.map[y+1]?.[x]==="#") &&
-    !(L.map[y]?.[x-1]==="#" || L.map[y]?.[x+1]==="#");
-  const ww=verticalRun?.20:1.02, dd=verticalRun?1.02:.20;
-  const wallX=x+.5, wallZ=y+.5;
-  if(door){
-    box(world3D,wallX,1.65,wallZ,.98,3.3,.18,wood);
-    box(world3D,wallX,1.55,wallZ-.105,.76,2.72,.035,darkWood);
-    box(world3D,wallX,1.55,wallZ-.13,.65,2.56,.035,wood);
-    box(world3D,wallX,2.92,wallZ-.14,.9,.09,.07,gold);
-    cylinder(world3D,wallX+.28,1.05,wallZ-.2,.045,.045,.08,gold).rotation.x=Math.PI/2;
-    continue;
-  }
-  box(world3D,wallX,1.72,wallZ,ww,3.44,dd,wallMat);
-  // Panneaux et moulures des deux cotes du mur.
-  for(const side of [-1,1]){
-    const px=wallX+(verticalRun?side*.112:0);
-    const pz=wallZ+(verticalRun?0:side*.112);
-    const pw=verticalRun?.035:.88, pd=verticalRun?.88:.035;
-    box(world3D,px,.62,pz,pw,.98,pd,wood);
-    box(world3D,px,.62,pz+(verticalRun?0:side*.022),verticalRun?.035:.72,.76,verticalRun?.72:.035,darkWood);
-    box(world3D,px,1.16,pz,pw,.065,pd,gold);
-    box(world3D,px,2.91,pz,verticalRun?.035:.94,.09,verticalRun?.94:.035,wood);
-    box(world3D,px,3.25,pz,verticalRun?.035:.96,.06,verticalRun?.96:.035,gold);
-  }
+   const here=L.map[y][x];
+   if(here!=="."&&here!=="D")continue;
+   const edges=[
+     {dx:0,dy:-1,x:x+.5,z:y,w:1.04,d:wallT},
+     {dx:0,dy:1,x:x+.5,z:y+1,w:1.04,d:wallT},
+     {dx:-1,dy:0,x:x,z:y+.5,w:wallT,d:1.04},
+     {dx:1,dy:0,x:x+1,z:y+.5,w:wallT,d:1.04}
+   ];
+   for(const e of edges){
+     const n=L.map[y+e.dy]?.[x+e.dx];
+     if(n==="#" || n===undefined) addWall(e.x,0,e.z,e.w,e.d);
+   }
+ }
+ // Porte de sortie encadree sur la case D, avec un panneau visible.
+ const doorX=L.door.x+.5, doorZ=L.door.y+.5;
+ const doorMat=wood;
+ if(L.door.y===0||L.door.y===D-1){
+   box(world3D,doorX-.43,1.35,doorZ,.12,2.7,.18,gold);
+   box(world3D,doorX+.43,1.35,doorZ,.12,2.7,.18,gold);
+   box(world3D,doorX,2.72,doorZ,.98,.14,.18,gold);
+   box(world3D,doorX,1.35,doorZ,.78,2.45,.09,doorMat);
+ }else{
+   box(world3D,doorX,1.35,doorZ-.43,.18,2.7,.12,gold);
+   box(world3D,doorX,1.35,doorZ+.43,.18,2.7,.12,gold);
+   box(world3D,doorX,2.72,doorZ,.18,.14,.98,gold);
+   box(world3D,doorX,1.35,doorZ,.09,2.45,.78,doorMat);
  }
  // Poutres de plafond et corniches
  for(let z=1;z<D;z+=4){box(world3D,W/2,3.36,z,W,.16,.22,wood);box(world3D,W/2,3.25,z,W,.055,.28,gold);}
@@ -1103,7 +1111,7 @@ function buildThreeRoom(){
  dustGeo.setAttribute("position",new THREE.Float32BufferAttribute(dust,3));
  const dustMat=new THREE.PointsMaterial({color:0xd9c69a,size:.018,transparent:true,opacity:.28});
  world3D.add(new THREE.Points(dustGeo,dustMat));
- camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a-Math.PI/2;
+ camera3D.position.set(P.x,1.38,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a-Math.PI/2;
 }
 function resizeThree(){
  if(!renderer3D||!camera3D)return;
@@ -1347,7 +1355,7 @@ function drawPanel(o, x, gy, sc, t) {
 }
 function drawPartner(x, gy, sc) {
   const av = other.av;
-  const s = sc * 1.25;
+  const s = sc * 0.78;
   drawPartnerBody(x, gy, s, av, other.walk);
 }
 
