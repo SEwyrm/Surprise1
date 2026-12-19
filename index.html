@@ -968,7 +968,7 @@ function buildThreeRoom(){
  const ceiling=mat(0x17130e,.92),glass=new THREE.MeshStandardMaterial({color:0x31534e,roughness:.22,metalness:.18,transparent:true,opacity:.8});
  const W=L.w,D=L.h;
  box(world3D,W/2,-.12,D/2,W,.24,D,mat(0x24170f));
- const rug=box(world3D,W/2,.012,D/2,W-2,.035,D-2,carpet);rug.receiveShadow=true;
+ box(world3D,W/2,.012,D/2,W-2,.035,D-2,carpet);
  box(world3D,W/2,3.55,D/2,W,.22,D,ceiling);
  // Plancher bois apparent et bordures de tapis
  for(let x=0;x<W;x+=1.2)box(world3D,x+.6,.015,.32,1.16,.025,.62,wood);
