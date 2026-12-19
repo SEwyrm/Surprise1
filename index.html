@@ -1054,7 +1054,7 @@ function buildThreeRoom(){
  dustGeo.setAttribute("position",new THREE.Float32BufferAttribute(dust,3));
  const dustMat=new THREE.PointsMaterial({color:0xd9c69a,size:.018,transparent:true,opacity:.28});
  world3D.add(new THREE.Points(dustGeo,dustMat));
- camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a+Math.PI/2;
+ camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a-Math.PI/2;
 }
 function resizeThree(){
  if(!renderer3D||!camera3D)return;
@@ -1064,7 +1064,7 @@ function resizeThree(){
 
 function render() {
   if (!W || !L || !S.p) return;
-  if(threeReady){camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a+Math.PI/2;renderer3D.render(scene3D,camera3D);return;}
+  if(threeReady){camera3D.position.set(P.x,1.68,P.y);camera3D.rotation.order="YXZ";camera3D.rotation.y=-P.a-Math.PI/2;renderer3D.render(scene3D,camera3D);return;}
   const H2 = H / 2;
   const t = performance.now() / 1000;
   flick = 0.93 + 0.07 * Math.sin(t * 9.1) * Math.sin(t * 3.7);
